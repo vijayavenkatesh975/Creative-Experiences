@@ -10,13 +10,17 @@ With Chrome and FFmpeg on PATH or Chrome in its standard installation, build fir
 
 ## Timeline and implementation
 
-- src/main.js synchronizes native scroll, capture time, character transforms, layered WebP artwork, pointer lighting and Web Audio. Each unit is one sixth of the running time.
+- src/main.js synchronizes native scroll, capture time, character transforms, layered WebP artwork, pointer lighting and Web Audio. Six chapters use one unit each. Full capture adds 0.55 units for the return to the opening.
 - 0–1 Chrome reveal, question and zoom. 1–2 Beans, rotating grinder, liquid and Bruma. 2–3 Golden flow, shards, petals and Orève. 3–4 Exploded Axis wheel and hub fly-through. 4–5 Slabs, uprights and villa. 5–6 Particle monogram and replay.
-- src/world.js uses pooled Three.js geometry, environment reflections, instanced particles and a moving ring tunnel. Objects move relative to the perspective camera. Native scroll stays available when WebGL fails. Reduced motion chooses representative poses.
+- src/world.js uses pooled Three.js geometry, environment reflections, instanced particles and six local transition coordinate systems. Objects move relative to the perspective camera. Native scroll stays available when WebGL fails. Reduced motion chooses representative poses.
 - Five quality levels from lightweight to ultra budget pixel ratio from 0.58 to 2. Frame samples adjust resolution. Redraws stop when idle. Mobile gets a shorter scroll range, separate framing and fewer particles. See [asset register](ASSET_LICENSES.md).
 
 ## Validation and limits
 
-Run `npm test` after building with desktop Chrome installed. Screenshots are in .qa. Headless Chrome desktop at 1440 × 900 and emulated touch at 390 × 844 averaged 6.88 and 6.89 ms between callbacks over 65 opening playback frames. Approximate initial JS heaps were 11.2 and 10.7 MB. Load events occurred at 389 and 149 ms locally. These samples do not measure sustained GPU throughput or physical mobile performance.
+Run `npm test` after building with desktop Chrome installed. Screenshots are in .qa. Run node scripts/check.js for 61 frames per transition and seven visual samples each in .qa. At 360 × 640 in Chrome, mean frame intervals in ms were 21.16, 17.83, 16.97, 16.46, 16.50 and 16.45. Physical phone profiling remains pending.
 
-The opening sculpture and final product looks use generated image plates. Motion combines layers, masks and real geometry. Liquid is a tube approximation. The wheel is the engineered product. Full fluid dynamics, a fully modeled bottle and walkable interiors remain outside this version. The next validation priorities are physical iOS/Android runs, longer GPU profiling and more detailed transition geometry.
+## Transitions
+
+src/journeys.js sets local time and focal targets. src/journeys.glsl renders cellular metal to bean, a moving coffee surface and refractive drop, prism facets to gear teeth, tire UVs to an aerial road grid, concrete layers to digital lines, and recursive CE contours to chrome. Full playback loops automatically. Replay invokes the return move. The offline encoder excludes the duplicated endpoint.
+
+These are screen-space illusions layered over geometry and original artwork. The car uses a side-view plate. Full automotive orbit, a walkable interior, volumetric voxel reconstruction and physical fluid simulation remain outside this version.

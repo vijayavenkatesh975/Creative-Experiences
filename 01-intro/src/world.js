@@ -1,3 +1,4 @@
+import { journeys } from "./journeys";
 import * as T from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 const { sin, cos, PI } = Math;
@@ -25,7 +26,6 @@ export function world(canvas) {
     parent.add(g);
     return g;
   };
-  const portal = group(scene);
 
   const machine = group(scene),
     house = group(scene),
@@ -44,14 +44,6 @@ export function world(canvas) {
     };
   const ring = (p, r, t, z, m) =>
     mesh(p, new T.TorusGeometry(r, t, 24, 96), m, 0, 0, z);
-  for (let j = 0; j < 14; j++)
-    ring(
-      portal,
-      1.6 + 0.15 * sin(j),
-      j % 3 ? 0.035 : 0.15,
-      -j * 0.54,
-      j % 3 ? gold : black,
-    );
   const parts = Array.from({ length: 6 }, () => group(machine));
   for (let i = 0; i < 5; i++)
     ring(parts[0], 1.32, 0.19, i * 0.08 - 0.16, rubber);
@@ -129,7 +121,7 @@ export function world(canvas) {
     );
   }
   const dummy = new T.Object3D(),
-    sphere = new T.SphereGeometry(1, 18, 12);
+    sphere = new T.SphereGeometry(1, 14, 10);
   const coffeeMaterials = liquid.children.map((o) => o.material);
   const beads = mesh(scene, sphere, gold);
   const instances = (geo, m, n) => {
@@ -144,7 +136,7 @@ export function world(canvas) {
     if (pos.getZ(i) > 0)
       pos.setZ(i, pos.getZ(i) - 0.36 * Math.exp(-100 * pos.getX(i) ** 2));
   beansGeo.computeVertexNormals();
-  const beans = instances(beansGeo, metal(0x62260f, 0.12, 0.48), 100),
+  const beans = instances(beansGeo, metal(0x62260f, 0.12, 0.48), 260),
     dust = instances(new T.IcosahedronGeometry(0.9, 0), gold, 550),
     drops = instances(sphere, silver, 20),
     glass = instances(box, metal(0xe7a553, 0.85, 0.1), 72);
@@ -168,7 +160,8 @@ export function world(canvas) {
       if (pixels[(y * 310 + x) * 4 + 3])
         points.push([(x - 155) / 115, (100 - y) / 115]);
   const clamp = (x) => Math.min(1, Math.max(0, x));
-  return (n, u, w, h, x, y, q, velocity) => {
+  const overlay = journeys(render, logo);
+  return (n, u, w, h, x, y, q, velocity, trip) => {
     const mobile = w < h,
       aspect = w / h;
     const dpr = Math.min(
@@ -182,6 +175,11 @@ export function world(canvas) {
     )
       render.setSize(w * dpr, h * dpr, false);
     cam.aspect = aspect;
+    const pulse = trip ? sin(PI * trip.t) ** 2 : 0;
+    cam.fov = 40 - 9 * pulse;
+    cam.near = 0.05 - 0.04 * pulse;
+    cam.far = 80 + 20 * pulse;
+    cam.rotation.z = trip?.shot === 2 ? pulse * 1.2 : 0;
     cam.updateProjectionMatrix();
     cam.position.z = 6;
     const size = Math.min(1, aspect * (mobile ? 1.03 : 0.53)),
@@ -189,15 +187,7 @@ export function world(canvas) {
       cy = mobile ? 0.82 : 0;
     light.position.set(cx + 2 + x, cy - 1 + y, 2);
     const fly = clamp((u - 0.8) * 5);
-    const phase = u > 0.78 ? (u - 0.78) / 0.22 : 1 + u / 0.18;
-    portal.visible = (u > 0.78 && n !== 5) || (u < 0.18 && n !== 0);
-    if (portal.visible) {
-      const k = Math.min(1, phase);
-      portal.position.set(cx * (1 - k), cy * (1 - k), -6 + phase * 12);
-      portal.scale.setScalar(Math.min(1, aspect) * (0.1 + 0.9 * k));
-      portal.rotation.set(0.2 * sin(phase * PI), 0.22 * sin(phase * PI), phase);
-    }
-    machine.visible = n === 3 || (n === 1 && u < 0.47);
+    machine.visible = (n === 3 && u < 0.56) || (n === 1 && u < 0.47);
     if (machine.visible) {
       const coffee = n === 1,
         k = coffee ? clamp((u - 0.22) * 4) : fly;
@@ -206,7 +196,7 @@ export function world(canvas) {
         cy * (1 - k) + (coffee ? Math.min(0, (u - 0.23) * 9) : 0),
         k * 6.2,
       );
-      machine.scale.setScalar(size * (coffee ? 0.8 : 1));
+      machine.scale.setScalar(size * (coffee ? 0.8 : clamp((0.56 - u) * 6)));
       machine.rotation.set(
         coffee ? -0.95 * (1 - k) : 0.15 * (1 - k),
         coffee ? 0 : (0.55 - u * 0.78 + x * 0.1) * (1 - k),
@@ -240,10 +230,10 @@ export function world(canvas) {
       liquid.scale.set(size * 3, size * clamp((0.48 - u) * 4), size);
       liquid.rotation.z = u * 5;
     } else liquid.rotation.z = 0;
-    beads.visible = (n === 1 || n === 2) && fly > 0;
+    beads.visible = false;
     beads.position.set(cx * (1 - fly), cy * (1 - fly), fly * 6);
     beads.scale.setScalar(fly * 0.5);
-    beans.count = n === 1 && u < 0.56 ? 100 : 0;
+    beans.count = n === 1 && u < 0.56 ? (mobile ? 165 : 240) : 0;
     for (let i = 0; i < beans.count; i++) {
       let t = rand(i + 1),
         k = clamp((u - 0.25) * 5),
@@ -304,8 +294,11 @@ export function world(canvas) {
       place(
         dust,
         i,
-        r * cos(a) * aspect * (1 - k) + (cx + lx * size) * k,
-        r * sin(a) * (1 - k) + (cy + ly * size) * k,
+        (n === 5 ? ((i % 25) / 12 - 1) * aspect * 3 : r * cos(a) * aspect) *
+          (1 - k) +
+          (cx + lx * size) * k,
+        (n === 5 ? Math.floor(i / 25) * 0.21 - 2 : r * sin(a)) * (1 - k) +
+          (cy + ly * size) * k,
         (((t * 9 + u * 5) % 9) - 4) * (1 - k),
         s,
         s,
@@ -316,6 +309,7 @@ export function world(canvas) {
     for (const o of [beans, glass, drops, dust])
       o.instanceMatrix.needsUpdate = true;
     render.render(scene, cam);
+    overlay(trip, aspect, mobile);
   };
 }
 const metalPetal = new T.MeshStandardMaterial({

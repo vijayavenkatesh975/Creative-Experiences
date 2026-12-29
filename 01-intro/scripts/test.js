@@ -34,14 +34,12 @@ try {
     for (let p of [0, 1.72, 2.72, 3.66, 4.72, 6]) {
       await page.evaluate((p) => window.frame(p), p);
       if (process.env.WHEEL && !mobile && p === 3.66) {
-        await page
-          .locator("canvas")
-          .screenshot({
-            path: ".qa/wheel.png",
-            omitBackground: true,
-            style:
-              "body,main{background:transparent!important}header,footer,#copy{visibility:hidden}",
-          });
+        await page.locator("canvas").screenshot({
+          path: ".qa/wheel.png",
+          omitBackground: true,
+          style:
+            "body,main{background:transparent!important}header,footer,#copy{visibility:hidden}",
+        });
       }
       await page.screenshot({
         path: ".qa/" + (mobile ? "m" : "d") + Math.floor(p) + ".jpg",

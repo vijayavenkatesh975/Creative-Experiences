@@ -13,3 +13,8 @@ All artwork is served locally. No music, third-party footage, stock photography 
 | Three.js including RoomEnvironment | [MIT](https://github.com/mrdoob/three.js/blob/r180/LICENSE), commercial reuse with notice | Procedural studio environment, notice in public/three-license.txt |
 
 Generated art is subject to the applicable [OpenAI terms](https://openai.com/policies/terms-of-use/). No exclusivity or trademark clearance is implied.
+
+## Transition assets
+
+- [Asphalt 02](https://polyhaven.com/a/asphalt_02) from Poly Haven, [CC0](https://polyhaven.com/license), commercial use allowed without attribution. [Original diffuse](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg) converted to 768 px WebP quality 88 for aggregate and tread detail.
+- axis.webp is original generated fictional car artwork under the same terms as the other generated plates, WebP quality 93. The shader programs and CE texture are original project work.

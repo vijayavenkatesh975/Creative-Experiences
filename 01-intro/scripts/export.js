@@ -44,10 +44,7 @@ try {
   const done = once(ff, "close");
   try {
     for (let i = 0; i < seconds * fps; i++) {
-      await page.evaluate(
-        (p) => window.frame(p),
-        (6 * i) / (seconds * fps - 1),
-      );
+      await page.evaluate((p) => window.frame(p), (6.55 * i) / (seconds * fps));
       if (!ff.stdin.write(await page.screenshot({ type: "jpeg", quality: 97 })))
         await once(ff.stdin, "drain");
     }

@@ -1,3 +1,4 @@
+import { duration, travel } from "./journeys";
 import "@fontsource/bebas-neue/latin-400.css";
 import "@fontsource-variable/space-grotesk";
 import "./style.css";
@@ -34,7 +35,7 @@ const subtitles = [
   "This is just the beginning.",
 ];
 const stops = [0, 1.72, 2.7, 3.65, 4.72, 6],
-  files = ["chrome", "product0", "product1", null, "product2"];
+  files = ["chrome", "product0", "product1", "axis", "product2"];
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let draw,
   quality = navigator.hardwareConcurrency >= 8 ? 3 : 2;
@@ -93,6 +94,10 @@ onpointermove = (e) => {
 };
 const format = (n) => "0" + (n + 1);
 function paint(p, v = 0) {
+  const trip = motion.matches && !capture ? null : travel(p);
+  const loop = trip?.shot === 5 ? trip.t : 0;
+  if (loop > 0.5) p = 0;
+  else p = Math.min(p, 6);
   const n = Math.min(5, Math.floor(p)),
     u =
       motion.matches && !capture
@@ -141,6 +146,7 @@ function paint(p, v = 0) {
       heading.style.fontSize =
         (parseFloat(getComputedStyle(heading).fontSize) * max) / needed + "px";
     layers.forEach((el, i) => {
+      el.style.transform = "";
       const count = n === 4 ? 8 : n === 2 ? 12 : 1;
       el.style.display = i < count && files[n] ? "block" : "none";
       el.style.backgroundImage = files[n]
@@ -172,8 +178,14 @@ function paint(p, v = 0) {
           ? smooth(u * 6) * (1 - smooth((u - 0.43) * 8))
           : smooth((u - 0.56) * 6)
         : smooth((u - 0.26) * 5);
-  const fade = n === 5 ? 1 : 1 - smooth((u - 0.79) * 6);
-  const strength = reveal * fade;
+
+  const strength =
+    reveal *
+    (n === 5
+      ? 1 - smooth(loop * 4)
+      : loop
+        ? smooth((loop - 0.67) * 3.3)
+        : 1 - smooth((u - 0.72) * 10));
   stage.classList.toggle("finish", n === 5 && u > 0.79);
   if (!draw) {
     stage.classList.add("flat");
@@ -197,32 +209,49 @@ function paint(p, v = 0) {
   id("end").style.display = n === 5 && u > 0.79 ? "flex" : "none";
   id("next").style.visibility = n === 5 && u > 0.79 ? "hidden" : "visible";
   buttons.forEach((b, i) => b.style.setProperty("--p", i <= n ? "100%" : "0%"));
-  const zoom = motion.matches ? 0 : smooth((u - 0.72) / 0.28);
+  const zoom = trip?.shot === n && n !== 5 ? smooth(trip.t * 3) : 0;
   const width =
-    n === 0
-      ? Math.min(w * (m ? 0.86 : 0.485), h * (m ? 0.45 : 0.8))
-      : Math.min(w * (m ? 0.75 : 0.45), h * (m ? 0.33 : 0.59));
-  const height = n === 0 ? width : 2 * width;
+    n === 3
+      ? w * (m ? 0.99 : 0.51)
+      : n === 0
+        ? Math.min(w * (m ? 0.86 : 0.485), h * (m ? 0.45 : 0.8))
+        : Math.min(w * (m ? 0.75 : 0.45), h * (m ? 0.33 : 0.59));
+  const height = n === 0 || n === 3 ? width : 2 * width;
   const cx = w * (m ? 0.5 : 0.75),
     cy = h * (m ? 0.303 : 0.5);
   art.style.width = width + "px";
   art.style.height = height + "px";
-  const scale = (n === 0 ? 1 + u * 0.33 : 0.89 + 0.17 * u) * (1 + zoom * 7);
+  const scale =
+    (n === 0 ? 1 + u * 0.33 : 0.89 + 0.17 * u) *
+    (1 + zoom * [4, 3, 2, 5, 3, 0][n]);
   art.style.transform =
     "translate(" +
-    (cx - width / 2 + x * 20 - zoom * (cx - w / 2)) +
+    (cx -
+      width / 2 +
+      x * 20 -
+      zoom *
+        (cx -
+          w / 2 +
+          width * scale * [-0.05, -0.055, 0.34, 0.283, -0.13, 0][n])) +
     "px," +
-    (cy - height / 2 + y * 20 - zoom * (cy - h / 2)) +
+    (cy -
+      height / 2 +
+      y * 20 -
+      zoom * (cy - h / 2 + height * scale * [0, -0.08, 0, 0.04, -0.1, 0][n])) +
     "px) perspective(1000px) rotateY(" +
     (x * 9 + (n === 2 ? (u - 0.7) * 65 : 0)) +
     "deg) rotate(" +
-    (n === 0 ? u * 42 + zoom * 65 : 0) +
+    (n === 0 ? u * 42 + zoom * 12 : 0) +
     "deg) scale(" +
     scale +
     ")";
   art.style.opacity =
-    (1 - smooth((u - 0.91) * 11)) *
-    (n === 0 ? 1 : smooth((u - (draw ? 0.32 : 0)) * 5));
+    (loop ? smooth((loop - 0.42) * 2.4) : 1) *
+    (n === 3
+      ? smooth((u - 0.39) * 6)
+      : n === 0
+        ? 1
+        : smooth((u - (draw ? 0.32 : 0)) * 5));
   art.style.maskImage =
     n === 0
       ? "none"
@@ -242,7 +271,7 @@ function paint(p, v = 0) {
             off * i * 18 +
             "deg)";
     });
-  draw?.(n, u, w, h, x, y, quality, Math.min(0.12, v));
+  draw?.(n, u, w, h, x, y, quality, Math.min(0.12, v), trip);
 }
 let request = 0;
 function wake() {
@@ -254,8 +283,9 @@ function tick(t) {
   last = t;
   if (playing) {
     const elapsed = (t - start) / 1000 / Number(id("duration").value);
-    position = target = from() + clamp(elapsed) * (span() === 1 ? 0.999 : 6);
-    if (elapsed >= 1) pause();
+    position = target =
+      from() + (span() === duration ? elapsed % 1 : clamp(elapsed)) * span();
+    if (elapsed >= 1 && span() !== duration) pause();
   }
   const diff = target - position;
   position +=
@@ -281,11 +311,23 @@ onresize = () => {
   else window.onscroll();
   wake();
 };
+window.addEventListener("journeyready", wake);
 document.onvisibilitychange = wake;
 click("next", () => seek(stops.find((t) => t > position + 0.04) ?? 6));
 click("replay", () => {
-  position = 0;
-  seek(0);
+  if (motion.matches) return seek(0);
+  const begin = performance.now();
+  function replay(t) {
+    if (capture || target < 5.7) return;
+    const k = clamp((t - begin) / 1650);
+    paint(6 + 0.55 * k);
+    if (k < 1) requestAnimationFrame(replay);
+    else {
+      position = 0;
+      seek(0);
+    }
+  }
+  requestAnimationFrame(replay);
 });
 function fullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
@@ -294,7 +336,8 @@ function fullscreen() {
 click("full", fullscreen);
 click("expand", fullscreen);
 const from = () => Math.max(0, id("scene").selectedIndex - 1),
-  span = () => (id("scene").selectedIndex ? 1 : 6);
+  span = () =>
+    id("scene").selectedIndex ? (from() === 5 ? 1.55 : 0.999) : duration;
 function fit() {
   const [a, b] = id("ratio").value.split(":").map(Number);
   const unit = Math.min(innerWidth / a, innerHeight / b);
@@ -415,6 +458,12 @@ assets.forEach((a) =>
   ),
 );
 Promise.allSettled(assets).then(() => {
+  if (draw && !motion.matches) {
+    paint(0.96);
+    paint(1.12);
+    paint(2.12);
+    paint(3.18);
+  }
   window.frame = (p) => {
     pause();
     position = target = p;
