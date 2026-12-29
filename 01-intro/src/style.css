@@ -1,0 +1,405 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: black;
+  color: #f6f4ed;
+  height: 1500vh;
+  font:
+    500 15px "Space Grotesk Variable",
+    Arial,
+    sans-serif;
+}
+main,
+#load {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  overflow: hidden;
+  background: #060606;
+  container-type: size;
+}
+main {
+  background:
+    radial-gradient(ellipse at 76% 60%, #45170970, transparent 51%), #070707;
+}
+#art,
+canvas,
+header,
+footer,
+#copy,
+#end {
+  position: absolute;
+}
+canvas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#art {
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+#art div {
+  position: absolute;
+  inset: 0;
+  background-size: 100% 100%;
+}
+header,
+footer {
+  left: 4.4%;
+  right: 4.4%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header {
+  top: 5%;
+}
+footer {
+  bottom: 5%;
+}
+.brand,
+.tools,
+button,
+nav,
+#tag,
+#end {
+  display: flex;
+  align-items: center;
+}
+.brand {
+  font-size: 17px;
+  letter-spacing: -0.8px;
+  line-height: 0.92;
+  font-weight: 700;
+  gap: 12px;
+}
+.brand svg {
+  width: 51px;
+  color: #ff531c;
+}
+.tools {
+  gap: 10px;
+}
+button,
+a,
+select {
+  font: inherit;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  padding: 0;
+}
+button:hover,
+a:hover {
+  color: coral;
+}
+button,
+footer,
+#tag,
+a {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.6px;
+  font-weight: 600;
+}
+button {
+  justify-content: center;
+  gap: 12px;
+}
+.tools button,
+#next i,
+#end > * {
+  height: 44px;
+  min-width: 44px;
+  border-radius: 50px;
+  border: 1px solid #fff4;
+  background: #14141470;
+  backdrop-filter: blur(10px);
+}
+button svg {
+  width: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+#sound,
+#end > * {
+  padding: 0 19px;
+}
+#sound b {
+  letter-spacing: -2px;
+  color: #ff5924;
+  font-size: 12px;
+}
+#next i {
+  display: grid;
+  place-items: center;
+  border-color: #ff5218;
+  font: 22px Arial;
+  color: #ff5924;
+}
+nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 6px;
+}
+nav button {
+  height: 40px;
+  width: 3.8cqw;
+}
+nav button:before {
+  content: "";
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(90deg, #ff531c var(--p), #ffffff47 0);
+}
+nav button:hover:before {
+  background: white;
+}
+#counter {
+  color: #999;
+}
+strong {
+  font-size: 17px;
+  color: white;
+}
+#copy {
+  left: 7%;
+  top: 51%;
+  transform: translateY(-50%);
+  perspective: 850px;
+  pointer-events: none;
+}
+#tag {
+  gap: 13px;
+  color: #ff622d;
+  letter-spacing: 2.7px;
+  margin-bottom: 3.8cqh;
+}
+#tag:before {
+  content: "";
+  width: 34px;
+  height: 2px;
+  background: currentColor;
+}
+h1 {
+  font:
+    400 min(13cqw, 23cqh)/0.84 "Bebas Neue",
+    Impact,
+    sans-serif;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+h1 span {
+  display: inline-block;
+  white-space: pre;
+}
+em {
+  display: inline-block;
+  width: 0.115em;
+  height: 0.115em;
+  background: #ff541e;
+  border-radius: 50%;
+}
+#sub {
+  font-size: clamp(15px, 1.35cqw, 26px);
+  line-height: 1.4;
+  margin-top: 3cqh;
+  color: #ddd;
+  letter-spacing: -0.035em;
+}
+#end {
+  display: none;
+  left: 7%;
+  bottom: 18%;
+  gap: 12px;
+}
+#end a {
+  display: grid;
+  place-items: center;
+}
+#load {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-size: 5vw;
+  animation: pulse 1s infinite alternate;
+}
+output {
+  color: coral;
+  font-size: 20px;
+}
+@keyframes pulse {
+  to {
+    color: #aaa;
+  }
+}
+aside:not([hidden]) {
+  position: fixed;
+  bottom: 2%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 98%;
+  padding: 14px;
+  background: #222;
+  border-radius: 15px;
+}
+select {
+  background: #333;
+  padding: 5px;
+}
+.capture header,
+.capture footer,
+.clean aside,
+.capture #end {
+  display: none !important;
+}
+.clean {
+  cursor: none;
+}
+@container (aspect-ratio < 1/1) {
+  #copy {
+    top: auto;
+    bottom: 14%;
+    transform: none;
+    left: 6%;
+  }
+  h1 {
+    font-size: min(22cqw, 12cqh);
+  }
+  #sub {
+    font-size: min(4cqw, 2.1cqh);
+    margin-top: 1.6cqh;
+  }
+  #tag {
+    margin-bottom: 2cqh;
+    font-size: 9px;
+    letter-spacing: 2px;
+  }
+  .brand {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .brand svg {
+    width: 35px;
+  }
+  .tools {
+    gap: 6px;
+  }
+  .tools button {
+    height: 36px;
+    min-width: 36px;
+  }
+  #sound {
+    padding: 0 9px;
+  }
+  #sound span,
+  #next span {
+    display: none;
+  }
+  nav button {
+    width: 7cqw;
+  }
+  #end {
+    bottom: 27%;
+    left: 6%;
+  }
+  header {
+    top: 3%;
+  }
+  footer {
+    bottom: 3%;
+  }
+}
+@media (max-height: 500px) {
+  header {
+    top: 2%;
+  }
+  footer {
+    bottom: 2%;
+  }
+  #sub {
+    font-size: 12px;
+  }
+  #tag {
+    font-size: 9px;
+  }
+}
+#fallback {
+  position: absolute;
+  left: 75%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font: bold 20cqw Arial;
+  color: #ff6429;
+}
+@container (aspect-ratio < 1/1) {
+  .finish #copy {
+    bottom: 22%;
+  }
+  #end {
+    bottom: 13%;
+  }
+  #end > * {
+    height: 34px;
+    padding: 0 12px;
+  }
+  #fallback {
+    top: 30%;
+    left: 50%;
+    font-size: 36cqw;
+  }
+}
+@container (aspect-ratio >= 1/1) {
+  #end {
+    bottom: 12%;
+  }
+  .finish #copy {
+    top: 46%;
+  }
+}
+@container (height < 550px) {
+  #end {
+    bottom: 6%;
+    left: 28%;
+  }
+  #end > * {
+    height: 30px;
+  }
+  .finish footer {
+    display: none;
+  }
+}
+.wheel {
+  width: min(43cqw, 67cqh);
+  aspect-ratio: 1;
+  background: center/contain no-repeat url(/assets/images/wheel.webp);
+}
+@container (aspect-ratio < 1/1) {
+  .wheel {
+    width: min(78cqw, 42cqh);
+  }
+}
+@media (max-width: 760px) {
+  body {
+    height: 1120svh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #load {
+    animation: none;
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "01-intro",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node scripts/test.js",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "export": "node scripts/export.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/space-grotesk": "^6.0.1",
+    "@fontsource/bebas-neue": "^6.0.0",
+    "playwright-core": "^1.66.1",
+    "three": "^0.180.0",
+    "vite": "^7.3.8"
+  }
+}

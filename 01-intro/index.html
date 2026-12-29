@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Beyond the Scroll — Creative Experiences</title>
+    <meta name="theme-color" content="#080808" />
+    <link rel="preload" as="image" href="/assets/images/chrome.webp" />
+  </head>
+  <body>
+    <main id="stage">
+      <div id="fallback"></div>
+      <div id="art"></div>
+      <canvas id="world"></canvas>
+      <div id="copy">
+        <div id="tag"></div>
+        <h1></h1>
+        <div id="sub"></div>
+      </div>
+      <header>
+        <div class="brand">
+          <svg viewBox="0 0 62 40">
+            <path
+              fill="currentColor"
+              d="M36 1H20a19 19 0 000 38h8l5-10H20a9 9 0 010-18h11zm5 0h21l-5 10H36zm-7 14h21l-5 10H29zm5 14h21l-5 10H34z"
+            /></svg
+          >Creative<br />Experiences
+        </div>
+        <div class="tools">
+          <button id="sound" aria-label="Toggle sound">
+            <b>▏▎▏▎▏</b><span>Sound off</span></button
+          ><button id="record" aria-label="Capture mode" title="Capture mode">
+            <svg viewBox="0 0 24 24">
+              <rect x="2" y="6" width="14" height="12" rx="3" />
+              <path d="M16 10l6-4v12l-6-4" />
+            </svg></button
+          ><button id="full" aria-label="Fullscreen">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <footer>
+        <button id="next"><i>↓</i><span>Scroll to explore</span></button>
+        <nav></nav>
+        <div id="counter"></div>
+      </footer>
+      <div id="end">
+        <button id="replay">↺ Replay</button
+        ><a href="https://github.com/vijayavenkatesh975/Creative-Experiences"
+          >GitHub ↗</a
+        >
+      </div>
+    </main>
+    <aside hidden>
+      <select id="ratio" aria-label="Frame">
+        <option>9:16</option>
+        <option>16:9</option>
+        <option>1:1</option>
+        <option>4:5</option></select
+      ><select aria-label="Duration" id="duration">
+        <option>15</option>
+        <option selected>30</option>
+        <option>45</option>
+        <option>60</option></select
+      >s<select aria-label="Scene" id="scene">
+        <option>All scenes</option></select
+      ><button id="play">Play</button><button id="reset">Restart</button
+      ><button id="hide">Hide UI</button><button id="expand">Fullscreen</button
+      ><button id="exit">Close</button>
+    </aside>
+    <div id="load">Creative Experiences <output>0%</output></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
