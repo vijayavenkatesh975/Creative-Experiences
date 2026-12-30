@@ -5,7 +5,7 @@ import "./style.css";
 import { createRig } from "../studio/rig";
 const $ = (s) => document.querySelector(s),
   id = (s) => $("#" + s),
-  click = (s, f) => (id(s).onclick = f);
+  click = (s, f) => id(s)?.addEventListener("click", f);
 const stage = $("main"),
   art = id("art"),
   body = document.body,
@@ -49,7 +49,7 @@ const easing = {
     const t = clamp(v);
     const decay = 0.85;
     return t * decay + lastV * (1 - decay);
-  }
+  },
 };
 const names = [
   "The spark",
@@ -90,7 +90,10 @@ let position = 0,
   last = 0,
   frames = [],
   start = 0,
-  loaded = 0;
+  running = false,
+  limit = 0.55,
+  replayAt = null,
+  introAt = 0;
 const clamp = (v) => Math.max(0, Math.min(1, v)),
   smooth = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v));
 const buttons = names.map((name, i) => {
@@ -110,7 +113,7 @@ function seek(v) {
 }
 onscroll = () => {
   if (!capture) {
-    target = (scrollY / range()) * 6;
+    target = (scrollY / Math.max(1, range())) * 6;
     if (target > 5.997) target = 6;
     wake();
   }
@@ -215,23 +218,48 @@ function paint(p) {
 }
 let request = 0;
 function wake() {
-  if (!request && !document.hidden) request = requestAnimationFrame(tick);
+  if (running && !request && !document.hidden)
+    request = requestAnimationFrame(tick);
 }
 function tick(t) {
+  try {
+    animate(t);
+  } catch (error) {
+    fail(error);
+  }
+}
+function animate(t) {
   request = 0;
   const dt = t - last;
   last = t;
-  if (playing) {
+
+  if (replayAt !== null) {
+    if (capture || target < 5.7) replayAt = null;
+    else {
+      const k = clamp((t - replayAt) / 1650);
+      paint(6 + 0.55 * k);
+      if (k < 1) return wake();
+      replayAt = null;
+      position = 0;
+      return seek(0);
+    }
+  }
+  if (birth < 1)
+    birth =
+      target > 0 || capture ? 1 : 0.55 + 0.45 * smooth((t - introAt) / 850);
+  if (playing && limit === duration) {
     const elapsed = (t - start) / 1000 / Number(id("duration").value);
     position = target =
       from() + (span() === duration ? elapsed % 1 : clamp(elapsed)) * span();
     if (elapsed >= 1 && span() !== duration) pause();
   }
-  const diff = target - position;
+  const reachable = Math.min(limit, target);
+  const diff = reachable - position;
   position +=
     diff * (motion.matches ? 1 : 1 - Math.exp(-Math.min(48, dt) / 78));
-  if (Math.abs(diff) < 0.0003) position = target;
+  if (Math.abs(diff) < 0.0003) position = reachable;
   paint(position, Math.abs(diff));
+  body.dataset.position = position.toFixed(3);
   if (dt > 0 && dt < 150 && (playing || diff)) {
     frames.push(dt);
     if (frames.length === 36) {
@@ -244,7 +272,8 @@ function tick(t) {
     }
   }
   sonify(position, Math.abs(diff));
-  if (playing || position !== target) wake();
+  if (birth < 1 || (playing && limit === duration) || position !== reachable)
+    wake();
 }
 onresize = () => {
   if (capture) fit();
@@ -256,18 +285,8 @@ document.onvisibilitychange = wake;
 click("next", () => seek(stops.find((t) => t > position + 0.04) ?? 6));
 click("replay", () => {
   if (motion.matches) return seek(0);
-  const begin = performance.now();
-  function replay(t) {
-    if (capture || target < 5.7) return;
-    const k = clamp((t - begin) / 1650);
-    paint(6 + 0.55 * k);
-    if (k < 1) requestAnimationFrame(replay);
-    else {
-      position = 0;
-      seek(0);
-    }
-  }
-  requestAnimationFrame(replay);
+  replayAt = performance.now();
+  wake();
 });
 function fullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
@@ -385,43 +404,97 @@ function sonify(p, v) {
     o.stop(t + 0.7);
   }
 }
-const assets = [
-  createRig(id("world"))
-    .then((r) => (draw = r))
-    .catch((err) => console.warn(err)),
-  document.fonts.load('80px "Bebas Neue"'),
-  document.fonts.ready,
-];
-assets.forEach((a) =>
-  a.then(
-    () =>
-      ($("output").value = Math.round((++loaded / assets.length) * 100) + "%"),
-  ),
-);
-Promise.allSettled(assets).then(() => {
-  window.frame = (p) => {
-    birth = 1;
-    pause();
-    position = target = p;
-    paint(p);
-  };
-  window.onscroll();
-  birth = motion.matches || target > 0 ? 1 : 0;
-  paint(target);
-  id("load").remove();
-  const begin = performance.now();
-  function intro(t) {
-    if (birth === 1 || target > 0 || capture) {
-      birth = 1;
-      wake();
-      return;
-    }
-    birth = smooth((t - begin) / 1050);
-    paint(0);
-    if (birth < 1) requestAnimationFrame(intro);
-  }
-  if (!birth) requestAnimationFrame(intro);
+
+const canvas = id("world");
+function phase(name, label) {
+  body.dataset.state = name;
+  performance.mark(name);
+  if (label) $("output").value = label;
+}
+function fail(error) {
+  running = false;
+  cancelAnimationFrame(request);
+  request = 0;
+  clearTimeout(window.bootTimer);
+  console.error(error);
+  window.recover("Unable to render this scene");
+}
+canvas.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  running = false;
+  cancelAnimationFrame(request);
+  request = 0;
+  clearTimeout(window.bootTimer);
+  window.recover("Graphics interrupted");
 });
+canvas.addEventListener("webglcontextrestored", () => {
+  if (sessionStorage.getItem("restoring")) return;
+  sessionStorage.setItem("restoring", "1");
+  location.reload();
+});
+addEventListener("pagehide", (e) => {
+  if (!e.persisted) {
+    running = false;
+    draw?.dispose();
+  }
+});
+function boot() {
+  try {
+    phase("critical", "Preparing light and particles");
+    if (canvas.getContext("webgl2", { alpha: true, antialias: true })) {
+      draw = createRig(canvas);
+      if (typeof draw !== "function") throw Error("Invalid renderer");
+      body.dataset.mode = "webgl";
+    } else {
+      body.dataset.mode = "unsupported";
+      limit = duration;
+    }
+    phase("renderer", "Drawing the first frame");
+    birth = motion.matches ? 1 : 0.55;
+    paint(0);
+    phase("first-frame");
+    requestAnimationFrame(() => {
+      if (body.dataset.state !== "first-frame") return;
+      clearTimeout(window.bootTimer);
+      id("load").hidden = true;
+      phase("interactive");
+      running = true;
+      introAt = performance.now();
+      window.onscroll();
+      document.fonts.ready.then(() => {
+        prev = "";
+        wake();
+      });
+      if (!draw) return;
+      phase("background");
+      draw.modelReady = () => {
+        limit = 2.68;
+        wake();
+      };
+      draw
+        .prepare()
+        .then(() => {
+          limit = duration;
+          window.frame = (p) => {
+            birth = 1;
+            pause();
+            position = target = p;
+            paint(p);
+          };
+          if (!running) return;
+          phase("ready");
+          wake();
+          setTimeout(() => sessionStorage.removeItem("restoring"), 15000);
+        })
+        .catch((error) => {
+          if (running) fail(error);
+        });
+    });
+  } catch (error) {
+    fail(error);
+  }
+}
+requestAnimationFrame(() => requestAnimationFrame(boot));
 for (const el of [id("next"), id("replay")]) {
   el.onpointermove = (e) => {
     if (e.pointerType !== "mouse" || motion.matches) return;

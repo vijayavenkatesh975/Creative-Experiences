@@ -464,3 +464,26 @@ nav button[aria-current="step"]:before {
     background-position: 79% center;
   }
 }
+#load[hidden],
+#retry[hidden] {
+  display: none;
+}
+#load {
+  gap: 1rem;
+  font-size: clamp(24px, 5vw, 72px);
+  font-family: Arial, sans-serif;
+  letter-spacing: -0.05em;
+}
+#load output,
+#retry {
+  font:
+    500 14px Arial,
+    sans-serif;
+  letter-spacing: 0.03em;
+}
+#retry {
+  justify-self: center;
+  border: 1px solid #ffffff59;
+  padding: 12px 22px;
+  border-radius: 30px;
+}
