@@ -1,4 +1,6 @@
 import { chromium } from "playwright-core";
+import { mkdirSync } from "node:fs";
+mkdirSync(".qa", { recursive: true });
 import { preview } from "vite";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -37,7 +39,7 @@ try {
       "16",
       "-movflags",
       "+faststart",
-      "beyond-" + Date.now() + ".mp4",
+      ".qa/Studio-" + width + "-" + Date.now() + ".mp4",
     ],
     { stdio: ["pipe", "inherit", "inherit"] },
   );

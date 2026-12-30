@@ -403,3 +403,90 @@ select {
     animation: none;
   }
 }
+main {
+  background: #080707 url(/studio/space.webp) center/cover;
+}
+.flat #art {
+  inset: 0;
+  background: center/cover no-repeat;
+  mix-blend-mode: normal;
+}
+#end #project,
+dialog a {
+  background: #ff541d;
+  color: #130a05;
+  border: 0;
+}
+#end > *,
+#next {
+  transition:
+    translate 0.22s ease,
+    color 0.2s;
+}
+dialog {
+  width: min(430px, 90vw);
+  padding: 32px;
+  background: #151311;
+  color: #fff8ef;
+  border: 1px solid #fff3;
+  border-radius: 20px;
+  line-height: 1.55;
+}
+dialog::backdrop {
+  background: #000b;
+  backdrop-filter: blur(9px);
+}
+dialog a {
+  display: inline-block;
+  padding: 14px 19px;
+  border-radius: 36px;
+}
+dialog h2 {
+  font: 48px "Bebas Neue";
+  margin-bottom: 0;
+}
+dialog button {
+  float: right;
+}
+nav {
+  padding: 0 12px;
+  background: #13131359;
+  border: 1px solid #ffffff1f;
+  border-radius: 50px;
+  backdrop-filter: blur(16px);
+}
+nav button[aria-current="step"]:before {
+  background: #ff541e;
+}
+@container (aspect-ratio < 1/1) {
+  #end {
+    gap: 6px;
+    bottom: 14%;
+  }
+  #end > * {
+    font-size: 9px;
+    letter-spacing: 0.7px;
+    padding: 0 10px;
+  }
+  .flat #art {
+    background-position: 80% 10%;
+    background-size: auto 60%;
+  }
+  main.flat #art {
+    background-repeat: no-repeat;
+  }
+}
+@container (height < 550px) {
+  #end {
+    left: 7%;
+    bottom: 3%;
+  }
+  .finish #sub {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  main {
+    background-position: 79% center;
+  }
+}

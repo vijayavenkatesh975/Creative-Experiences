@@ -31,7 +31,7 @@ try {
         performance.memory.usedJSHeapSize,
       ]),
     );
-    for (let p of [0, 1.72, 2.72, 3.66, 4.72, 6]) {
+    for (let p of [0, 1.23, 2.69, 3.36, 4.81, 6]) {
       await page.evaluate((p) => window.frame(p), p);
       if (process.env.WHEEL && !mobile && p === 3.66) {
         await page.locator("canvas").screenshot({
@@ -47,9 +47,16 @@ try {
       });
     }
     if (await page.locator(".flat").count()) throw Error("Unexpected fallback");
+    await page.click("#project");
+    await page.waitForSelector("dialog[open]");
+    await page.click("#closeBrief");
     await page.click("#replay");
     await page.click("#record");
     await page.selectOption("#duration", "15");
+    for (const ratio of ["1:1", "4:5", "16:9", "9:16"]) {
+      await page.selectOption("#ratio", ratio);
+      await page.waitForTimeout(80);
+    }
     await page.click("#play");
     console.log(
       "ms",
@@ -68,6 +75,10 @@ try {
         ];
       }),
     );
+    for (const ratio of ["1:1", "4:5", "16:9", "9:16"]) {
+      await page.selectOption("#ratio", ratio);
+      await page.waitForTimeout(80);
+    }
     await page.click("#play");
     await page.click("#reset");
     await page.click("#hide");

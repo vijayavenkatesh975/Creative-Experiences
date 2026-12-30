@@ -1,8 +1,8 @@
-import { duration, travel } from "./journeys";
+const duration = 6.55;
 import "@fontsource/bebas-neue/latin-400.css";
 import "@fontsource-variable/space-grotesk";
 import "./style.css";
-import { world } from "./world";
+import { createRig } from "../studio/rig";
 const $ = (s) => document.querySelector(s),
   id = (s) => $("#" + s),
   click = (s, f) => (id(s).onclick = f);
@@ -11,40 +11,34 @@ const stage = $("main"),
   body = document.body,
   panel = $("aside");
 const names = [
-  "The beginning",
-  "Product marketing",
-  "Luxury",
-  "Engineering",
-  "Architecture",
-  "Identity",
+  "The spark",
+  "Creative direction",
+  "Product advertising",
+  "Digital experiences",
+  "Motion design",
+  "Creative Experiences",
 ];
 const titles = [
   "Beyond|the scroll",
-  "Turn products|into experiences",
-  "Make every detail|unforgettable",
-  "Bring imagination|to life",
-  "Build beyond|boundaries",
-  "Creative|Experiences",
+  "Through|our lens",
+  "From idea|to product",
+  "Made for|every screen",
+  "Motion|without limits",
+  "Let’s create|together",
 ];
 const subtitles = [
   "We don’t just build websites.<br>We create experiences.",
-  "Bruma  /  Dark roast",
-  "Orève  /  Eau de parfum",
-  "Axis  /  Forged series",
-  "Residence 01  /  At dusk",
-  "This is just the beginning.",
+  "A closer look at the optics behind the shot.",
+  "Forma 35  /  An original camera concept.",
+  "One campaign, from desktop to mobile.",
+  "Liquid chrome takes on a new shape.",
+  "Tell us what you’re building.",
 ];
-const stops = [0, 1.72, 2.7, 3.65, 4.72, 6],
-  files = ["chrome", "product0", "product1", "axis", "product2"];
+const stops = [0, 1.23, 2.69, 3.36, 4.81, 6];
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let draw,
-  quality = navigator.hardwareConcurrency >= 8 ? 3 : 2;
-try {
-  draw = world(id("world"));
-} catch (err) {
-  console.warn(err.message);
-  quality = 0;
-}
+  quality = navigator.hardwareConcurrency >= 8 ? 3 : 2,
+  birth = 1;
 let position = 0,
   target = 0,
   px = 0,
@@ -58,11 +52,6 @@ let position = 0,
   loaded = 0;
 const clamp = (v) => Math.max(0, Math.min(1, v)),
   smooth = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v));
-const layers = Array.from({ length: 12 }, (_, i) => {
-  const el = document.createElement("div");
-  art.append(el);
-  return el;
-});
 const buttons = names.map((name, i) => {
   const b = document.createElement("button");
   b.title = name;
@@ -93,37 +82,18 @@ onpointermove = (e) => {
   }
 };
 const format = (n) => "0" + (n + 1);
-function paint(p, v = 0) {
-  const trip = motion.matches && !capture ? null : travel(p);
-  const loop = trip?.shot === 5 ? trip.t : 0;
-  if (loop > 0.5) p = 0;
-  else p = Math.min(p, 6);
-  const n = Math.min(5, Math.floor(p)),
-    u =
-      motion.matches && !capture
-        ? n === 0 && p < 0.3
-          ? 0
-          : n === 5
-            ? 1
-            : 0.72
-        : p - n,
-    w = stage.clientWidth,
+function paint(p) {
+  const loop = smooth((p - 6) / 0.55);
+  const n = loop > 0.5 ? 0 : Math.min(5, Math.floor(p));
+  const w = stage.clientWidth,
     h = stage.clientHeight,
     m = w < h;
-  const x = capture ? 0 : px,
-    y = capture ? 0 : py;
-  const question = n === 0 && u > 0.31,
-    imagine = n === 5 && u < 0.56;
-  const title = question
-    ? "What if scrolling|could tell a story?"
-    : imagine
-      ? "Imagine|Design|Animate"
-      : titles[n];
+  const title = titles[n];
   const key = title + w + "-" + h;
   if (prev !== key) {
     prev = key;
     id("tag").textContent = format(n) + "  /  " + names[n];
-    id("sub").innerHTML = question || imagine ? "" : subtitles[n];
+    id("sub").innerHTML = subtitles[n];
     id("counter").innerHTML =
       "<strong>" + format(n) + "</strong> &nbsp;/&nbsp; 06";
     const heading = $("h1");
@@ -131,10 +101,10 @@ function paint(p, v = 0) {
       title
         .split("|")
         .map((line) => [...line].map((c) => "<span>" + c + "</span>").join(""))
-        .join("<br>") + (question ? "" : "<em></em>");
+        .join("<br>") + "<em></em>";
     heading.ariaLabel = title.replaceAll("|", " ");
     heading.style.fontSize = "";
-    const max = (m ? 0.91 : 0.45) * w;
+    const max = (m ? 0.89 : n === 3 ? 0.385 : 0.44) * w;
     const needed = Math.max(
       ...title.split("|").map((line) => {
         const ctx = document.createElement("canvas").getContext("2d");
@@ -145,133 +115,62 @@ function paint(p, v = 0) {
     if (needed > max)
       heading.style.fontSize =
         (parseFloat(getComputedStyle(heading).fontSize) * max) / needed + "px";
-    layers.forEach((el, i) => {
-      el.style.transform = "";
-      const count = n === 4 ? 8 : n === 2 ? 12 : 1;
-      el.style.display = i < count && files[n] ? "block" : "none";
-      el.style.backgroundImage = files[n]
-        ? "url(/assets/images/" + files[n] + ".webp)"
-        : "none";
-      el.style.clipPath =
-        count === 1
-          ? "none"
-          : n === 4
-            ? "inset(" + (7 - i) * 12.5 + "% 0 " + i * 12.49 + "% 0)"
-            : "inset(" +
-              Math.floor(i / 4) * 33.3 +
-              "% " +
-              (3 - (i % 4)) * 24.98 +
-              "% " +
-              (2 - Math.floor(i / 4)) * 33.3 +
-              "% " +
-              (i % 4) * 25 +
-              "%)";
-    });
   }
-  const reveal =
-    n === 0
-      ? question
-        ? smooth((u - 0.31) * 7)
-        : 1 - smooth((u - 0.17) * 7)
-      : n === 5
-        ? imagine
-          ? smooth(u * 6) * (1 - smooth((u - 0.43) * 8))
-          : smooth((u - 0.56) * 6)
-        : smooth((u - 0.26) * 5);
-
-  const strength =
-    reveal *
-    (n === 5
-      ? 1 - smooth(loop * 4)
-      : loop
-        ? smooth((loop - 0.67) * 3.3)
-        : 1 - smooth((u - 0.72) * 10));
-  stage.classList.toggle("finish", n === 5 && u > 0.79);
-  if (!draw) {
-    stage.classList.add("flat");
-    id("fallback").textContent = n === 5 ? "CE" : "";
-    id("fallback").classList.toggle("wheel", n === 3);
-  }
-  id("copy").style.opacity = strength;
+  const still = motion.matches && !capture;
+  const [a, b, c, d] = [
+    [-1, 0, 0.61, 0.91],
+    [1, 1.14, 1.43, 1.72],
+    [2.21, 2.55, 2.83, 3],
+    [3.02, 3.25, 3.55, 3.75],
+    [4.05, 4.31, 4.84, 5],
+    [5.06, 5.5, 6, 6.28],
+  ][n];
+  const reel = capture || body.classList.contains("capture");
+  const alpha = still
+    ? 1
+    : loop > 0.5
+      ? reel
+        ? 0
+        : smooth((loop - 0.5) * 2)
+      : smooth((p - a) / (b - a)) *
+        (1 - smooth((p - c) / (d - c))) *
+        (n === 0 ? smooth(reel ? p * 4 : birth * 1.7) : 1);
+  id("copy").style.opacity = alpha;
   $("h1")
     .querySelectorAll("span")
-    .forEach((s, i) => {
-      s.style.transform = motion.matches
-        ? ""
-        : strength === 1
-          ? "none"
-          : "translate3d(0," +
-            (1 - strength) * Math.sin(i) * 65 +
-            "px," +
-            (1 - strength) * (i % 6) * 65 +
-            "px)";
-    });
-  id("end").style.display = n === 5 && u > 0.79 ? "flex" : "none";
-  id("next").style.visibility = n === 5 && u > 0.79 ? "hidden" : "visible";
-  buttons.forEach((b, i) => b.style.setProperty("--p", i <= n ? "100%" : "0%"));
-  const zoom = trip?.shot === n && n !== 5 ? smooth(trip.t * 3) : 0;
-  const width =
-    n === 3
-      ? w * (m ? 0.99 : 0.51)
-      : n === 0
-        ? Math.min(w * (m ? 0.86 : 0.485), h * (m ? 0.45 : 0.8))
-        : Math.min(w * (m ? 0.75 : 0.45), h * (m ? 0.33 : 0.59));
-  const height = n === 0 || n === 3 ? width : 2 * width;
-  const cx = w * (m ? 0.5 : 0.75),
-    cy = h * (m ? 0.303 : 0.5);
-  art.style.width = width + "px";
-  art.style.height = height + "px";
-  const scale =
-    (n === 0 ? 1 + u * 0.33 : 0.89 + 0.17 * u) *
-    (1 + zoom * [4, 3, 2, 5, 3, 0][n]);
-  art.style.transform =
-    "translate(" +
-    (cx -
-      width / 2 +
-      x * 20 -
-      zoom *
-        (cx -
-          w / 2 +
-          width * scale * [-0.05, -0.055, 0.34, 0.283, -0.13, 0][n])) +
-    "px," +
-    (cy -
-      height / 2 +
-      y * 20 -
-      zoom * (cy - h / 2 + height * scale * [0, -0.08, 0, 0.04, -0.1, 0][n])) +
-    "px) perspective(1000px) rotateY(" +
-    (x * 9 + (n === 2 ? (u - 0.7) * 65 : 0)) +
-    "deg) rotate(" +
-    (n === 0 ? u * 42 + zoom * 12 : 0) +
-    "deg) scale(" +
-    scale +
-    ")";
-  art.style.opacity =
-    (loop ? smooth((loop - 0.42) * 2.4) : 1) *
-    (n === 3
-      ? smooth((u - 0.39) * 6)
-      : n === 0
-        ? 1
-        : smooth((u - (draw ? 0.32 : 0)) * 5));
-  art.style.maskImage =
-    n === 0
-      ? "none"
-      : "linear-gradient(transparent,black 17%,black 80%,transparent),linear-gradient(90deg,transparent,black 14%,black 86%,transparent)";
-  art.style.maskComposite = "intersect";
-  if (n === 2 || n === 4)
-    layers.forEach((el, i) => {
-      const off = 1 - smooth((u - 0.32 - i * 0.019) * 5);
-      el.style.transform =
-        n === 4
-          ? "translateY(" + off * (i + 1) * -18 + "%) scaleY(" + (1 - off) + ")"
-          : "translate(" +
-            off * ((i % 4) - 1.5) * 60 +
-            "%," +
-            off * (i / 4 - 1) * 45 +
-            "%) rotate(" +
-            off * i * 18 +
-            "deg)";
-    });
-  draw?.(n, u, w, h, x, y, quality, Math.min(0.12, v), trip);
+    .forEach(
+      (e, i) =>
+        (e.style.transform =
+          alpha === 1
+            ? "none"
+            : "translate3d(0," +
+              (1 - alpha) * (12 + i * 3) +
+              "px," +
+              (1 - alpha) * i * 7 +
+              "px)"),
+    );
+  const final = n === 5 && p > 5.5 && p <= 6;
+  stage.classList.toggle("finish", n === 5);
+  id("end").style.display = final ? "flex" : "none";
+  id("next").style.visibility = final ? "hidden" : "visible";
+  buttons.forEach((btn, i) => {
+    btn.style.setProperty(
+      "--p",
+      i < n ? "100%" : i === n ? 28 + 72 * clamp(p - n) + "%" : "0%",
+    );
+    btn.setAttribute("aria-current", i === n ? "step" : "false");
+  });
+  let time = still ? stops[n] : p;
+  if (!reel && time < 0.61)
+    time = 0.39 * birth + time * (1 - (0.39 * birth) / 0.61);
+  if (loop) time = 6 + 0.55 * loop;
+  const x = capture || still ? 0 : px,
+    y = capture || still ? 0 : py;
+  if (draw) draw(time, w, h, x, y, quality, reel);
+  else {
+    stage.classList.add("flat");
+    art.style.backgroundImage = "url(/studio/f" + n + ".webp)";
+  }
 }
 let request = 0;
 function wake() {
@@ -311,7 +210,7 @@ onresize = () => {
   else window.onscroll();
   wake();
 };
-window.addEventListener("journeyready", wake);
+
 document.onvisibilitychange = wake;
 click("next", () => seek(stops.find((t) => t > position + 0.04) ?? 6));
 click("replay", () => {
@@ -445,39 +344,54 @@ function sonify(p, v) {
     o.stop(t + 0.7);
   }
 }
-const assets = files.filter(Boolean).map((f) => {
-  const img = new Image();
-  img.src = "/assets/images/" + f + ".webp";
-  return img.decode().catch(() => console.warn("Unavailable", f));
-});
-assets.push(document.fonts.load('80px "Bebas Neue"'), document.fonts.ready);
+const assets = [
+  createRig(id("world"))
+    .then((r) => (draw = r))
+    .catch((err) => console.warn(err)),
+  document.fonts.load('80px "Bebas Neue"'),
+  document.fonts.ready,
+];
 assets.forEach((a) =>
-  a.finally(
+  a.then(
     () =>
       ($("output").value = Math.round((++loaded / assets.length) * 100) + "%"),
   ),
 );
 Promise.allSettled(assets).then(() => {
-  if (draw && !motion.matches) {
-    paint(0.96);
-    paint(1.12);
-    paint(2.12);
-    paint(3.18);
-  }
   window.frame = (p) => {
+    birth = 1;
     pause();
     position = target = p;
     paint(p);
   };
   window.onscroll();
-  paint(position);
+  birth = motion.matches || target > 0 ? 1 : 0;
+  paint(target);
   id("load").remove();
-  if (!motion.matches)
-    art.animate(
-      [
-        { scale: ".08", opacity: 0 },
-        { scale: "1", opacity: 1 },
-      ],
-      { duration: 950, easing: "cubic-bezier(.2,.8,.2,1)" },
-    );
+  const begin = performance.now();
+  function intro(t) {
+    if (birth === 1 || target > 0 || capture) {
+      birth = 1;
+      wake();
+      return;
+    }
+    birth = smooth((t - begin) / 1050);
+    paint(0);
+    if (birth < 1) requestAnimationFrame(intro);
+  }
+  if (!birth) requestAnimationFrame(intro);
 });
+click("project", () => id("brief").showModal());
+click("closeBrief", () => id("brief").close());
+for (const el of [id("project"), id("next"), id("replay")]) {
+  el.onpointermove = (e) => {
+    if (e.pointerType !== "mouse" || motion.matches) return;
+    const r = el.getBoundingClientRect();
+    el.style.translate =
+      (e.clientX - r.left - r.width / 2) * 0.1 +
+      "px " +
+      (e.clientY - r.top - r.height / 2) * 0.16 +
+      "px";
+  };
+  el.onpointerleave = () => (el.style.translate = "");
+}

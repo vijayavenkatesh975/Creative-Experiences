@@ -18,3 +18,12 @@ Generated art is subject to the applicable [OpenAI terms](https://openai.com/pol
 
 - [Asphalt 02](https://polyhaven.com/a/asphalt_02) from Poly Haven, [CC0](https://polyhaven.com/license), commercial use allowed without attribution. [Original diffuse](https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/asphalt_02/asphalt_02_diff_1k.jpg) converted to 768 px WebP quality 88 for aggregate and tread detail.
 - axis.webp is original generated fictional car artwork under the same terms as the other generated plates, WebP quality 93. The shader programs and CE texture are original project work.
+
+## Studio edition
+
+The older product shots and asphalt described above are legacy assets. The current six chapters use public/studio. All files are served locally.
+
+- Forma.blend and forma.glb are original project geometry, including the CE extrusion, camera, devices and morph targets. The GLB was optimized with gltfpack using Meshopt compression. The Meshopt decoder is distributed by Three.js under the MIT license.
+- camera.webp is a Cycles render from the project model. display.webp and phone.webp are original layouts using that render. f0 through f5 are browser render stills from the standalone preview.
+- space.webp is a generated studio background under the applicable OpenAI terms, compressed to WebP quality 89. No third-party photography was added.
+- Existing fonts and runtime sound synthesis retain their previous notices. Forma is a fictional design exercise. No trademark clearance is implied.
