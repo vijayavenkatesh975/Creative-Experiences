@@ -411,8 +411,7 @@ main {
   background: center/cover no-repeat;
   mix-blend-mode: normal;
 }
-#end #project,
-dialog a {
+#end #replay {
   background: #ff541d;
   color: #130a05;
   border: 0;
@@ -422,31 +421,6 @@ dialog a {
   transition:
     translate 0.22s ease,
     color 0.2s;
-}
-dialog {
-  width: min(430px, 90vw);
-  padding: 32px;
-  background: #151311;
-  color: #fff8ef;
-  border: 1px solid #fff3;
-  border-radius: 20px;
-  line-height: 1.55;
-}
-dialog::backdrop {
-  background: #000b;
-  backdrop-filter: blur(9px);
-}
-dialog a {
-  display: inline-block;
-  padding: 14px 19px;
-  border-radius: 36px;
-}
-dialog h2 {
-  font: 48px "Bebas Neue";
-  margin-bottom: 0;
-}
-dialog button {
-  float: right;
 }
 nav {
   padding: 0 12px;

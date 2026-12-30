@@ -10,6 +10,6 @@ With Chrome and FFmpeg on PATH or Chrome in its standard installation, build fir
 
 ## Studio edition
 
-The six chapters follow a CE particle mark, optical glass, an exploded Forma 35 camera, responsive digital campaign, chrome heart and project invitation. The final button opens a dialog and links to a public GitHub draft. It does not submit the form.
+The six chapters follow a CE particle mark, optical glass, an exploded Forma 35 camera, responsive digital campaign, chrome heart and project invitation. The finale offers replay.
 
 See [Antigravity handover](ANTIGRAVITY_HANDOVER.md) for architecture, performance, regeneration and limitations, [asset register](ASSET_LICENSES.md) for provenance, and [storyboard](studio/storyboard.jpg) for the design review. Recordings and local browser checks go to .qa.

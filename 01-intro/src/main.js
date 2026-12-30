@@ -16,7 +16,7 @@ const names = [
   "Product advertising",
   "Digital experiences",
   "Motion design",
-  "Creative Experiences",
+  "Beyond the scroll",
 ];
 const titles = [
   "Beyond|the scroll",
@@ -24,7 +24,7 @@ const titles = [
   "From idea|to product",
   "Made for|every screen",
   "Motion|without limits",
-  "Let’s create|together",
+  "Creative|Experiences",
 ];
 const subtitles = [
   "We don’t just build websites.<br>We create experiences.",
@@ -32,7 +32,7 @@ const subtitles = [
   "Forma 35  /  An original camera concept.",
   "One campaign, from desktop to mobile.",
   "Liquid chrome takes on a new shape.",
-  "Tell us what you’re building.",
+  "This is just the beginning.",
 ];
 const stops = [0, 1.23, 2.69, 3.36, 4.81, 6];
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -381,9 +381,7 @@ Promise.allSettled(assets).then(() => {
   }
   if (!birth) requestAnimationFrame(intro);
 });
-click("project", () => id("brief").showModal());
-click("closeBrief", () => id("brief").close());
-for (const el of [id("project"), id("next"), id("replay")]) {
+for (const el of [id("next"), id("replay")]) {
   el.onpointermove = (e) => {
     if (e.pointerType !== "mouse" || motion.matches) return;
     const r = el.getBoundingClientRect();

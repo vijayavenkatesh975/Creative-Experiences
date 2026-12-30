@@ -17,7 +17,7 @@ One lightweight scene uses a shared compressed Blender model, Meshopt decoding, 
 3. Reverse out into an exploded view, join the barrel components, chassis and dials, then rotate toward the campaign view.
 4. Pull back to display and phone. The screens use the actual Cycles product shot with layouts from studio/screens.js. Advance toward the phone.
 5. The closed mesh bends from a knot into a heart using a Blender shape key. Its topology stays constant.
-6. The heart rotates away, the mark reforms and the project dialog opens a public GitHub issue draft. It never submits automatically. A private contact endpoint would be preferable if one becomes available.
+6. The heart rotates away and the studio mark reforms. Replay returns to the opening.
 
 The stops array provides stable inspection poses. The full recording runs through 6.55 timeline units including the return. Run npm run export -- 15 24 720 1280 with FFmpeg available to create a silent portrait MP4 in .qa. Swap dimensions for landscape. The duration and FPS arguments are independent.
 
@@ -33,6 +33,6 @@ The stops array provides stable inspection poses. The full recording runs throug
 
 Chrome production preview with WebGL at 1440 × 900 and emulated touch 390 × 844. Over 65 opening capture intervals the means were 16.63 and 16.43 ms, p95 17.5 and 17.0 ms. Local load events were 1620 and 508 ms. JS heaps were approximately 14.4 and 20.4 MB. These exclude GPU allocations. Device cooling, refresh rate, throttling and network conditions will affect results. Physical iOS and Android tests remain pending.
 
-The iris uses analytic reflections and shading. The screen artwork is static and the heart uses vertex interpolation. Some angles briefly show intersecting surfaces during the morph and close barrel passes. Prioritize physical phone profiling, deeper optical refraction, camera-to-screen matching, then a dedicated private inquiry service. The bundled renderer triggers the Vite chunk-size advisory. All six chapters share the renderer and the 1.16 MB GLB, so the model downloads on entry.
+The iris uses analytic reflections and shading. The screen artwork is static and the heart uses vertex interpolation. Some angles briefly show intersecting surfaces during the morph and close barrel passes. Prioritize physical phone profiling, deeper optical refraction, camera-to-screen matching, then further motion studies. The bundled renderer triggers the Vite chunk-size advisory. All six chapters share the renderer and the 1.16 MB GLB, so the model downloads on entry.
 
-Final validation with node scripts/scrub.js traversed the full timeline forward and backward over 260 requestAnimationFrame intervals. Local Chrome at 390 × 844 averaged 16.72 ms with p95 17 ms. At 1440 × 900 the mean was 17.79 ms with p95 22 ms. The script also verifies the project dialog destination and fails on browser errors. The initial assembly runs on entry. Capture includes the macro entry and particles on the return path.
+Final validation with node scripts/scrub.js traversed the full timeline forward and backward over 260 requestAnimationFrame intervals. Local Chrome at 390 × 844 averaged 16.72 ms with p95 17 ms. At 1440 × 900 the mean was 17.79 ms with p95 22 ms. The script also verifies the replay-only finale and fails on browser errors. The initial assembly runs on entry. Capture includes the macro entry and particles on the return path.

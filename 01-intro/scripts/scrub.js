@@ -54,11 +54,9 @@ try {
       "Beyond the scroll",
     );
     await page.click("nav button:last-child");
-    await page.click("#project");
-    assert.match(
-      await page.locator("dialog a").getAttribute("href"),
-      /issues\/new/,
-    );
+    await page.waitForSelector("#replay");
+    assert.equal(await page.locator("#end button").count(), 1);
+    assert.equal(await page.locator("a[href*=github],dialog").count(), 0);
     assert.deepEqual(errors, []);
     console.log(width, result);
     await page.close();

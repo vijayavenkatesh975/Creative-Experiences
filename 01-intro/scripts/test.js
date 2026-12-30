@@ -47,9 +47,7 @@ try {
       });
     }
     if (await page.locator(".flat").count()) throw Error("Unexpected fallback");
-    await page.click("#project");
-    await page.waitForSelector("dialog[open]");
-    await page.click("#closeBrief");
+    if(await page.locator("a[href*=github],dialog").count()) throw Error("Unexpected external links");
     await page.click("#replay");
     await page.click("#record");
     await page.selectOption("#duration", "15");
