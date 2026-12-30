@@ -7,6 +7,10 @@ export function world(canvas) {
   const render = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(40, 1, 0.05, 80);
+  // Cinematic camera properties
+  cam.filmGauge = 35; // 35mm film equivalent
+  cam.aperture = 2.8; // Depth of field aperture
+  cam.focusDistance = 10; // Focus distance for depth of field
   const pm = new T.PMREMGenerator(render),
     room = new RoomEnvironment();
   scene.environment = pm.fromScene(room).texture;
@@ -14,8 +18,56 @@ export function world(canvas) {
   pm.dispose();
   const light = new T.PointLight(0xff480e, 110);
   scene.add(light);
+  // Physically based PBR material with proper texture support
+  // Creates a MeshStandardMaterial with correct colour-space handling
+  const pbrMaterial = (opts) => {
+    const {
+      color = 0xffffff,
+      metalness = 0.5,
+      roughness = 0.5,
+      map = null,
+      normalMap = null,
+      heightMap = null,
+      aoMap = null,
+      opacity = 1.0,
+      transparent = false,
+      side = T.DoubleSide,
+      ...rest
+    } = opts;
+    
+    const mat = new T.MeshStandardMaterial({
+      color,
+      metalness,
+      roughness,
+      map,
+      normalMap,
+      heightMap,
+      aoMap,
+      opacity,
+      transparent,
+      side,
+      ...rest,
+    });
+    
+    // Enable correct colour-space handling for non-colour maps
+    if (map && map.isTexture) {
+      mat.map.colorSpace = "linear"; // Colour maps in sRGB, non-colour in linear
+    }
+    if (normalMap && normalMap.isTexture) {
+      normalMap.colorSpace = "linear";
+    }
+    if (aoMap && aoMap.isTexture) {
+      aoMap.colorSpace = "linear";
+    }
+    if (heightMap && heightMap.isTexture) {
+      heightMap.colorSpace = "linear";
+    }
+    
+    return mat;
+  };
+  
   const metal = (color, m = 0.9, r = 0.22) =>
-    new T.MeshStandardMaterial({ color, metalness: m, roughness: r });
+      pbrMaterial({ color, metalness: m, roughness: r });
   const silver = metal(0xdddddf),
     black = metal(0x25252a, 0.68),
     rubber = metal(0x101012, 0.05, 0.6),
@@ -317,3 +369,31 @@ const metalPetal = new T.MeshStandardMaterial({
   roughness: 0.45,
   side: T.DoubleSide,
 });
+
+// Anisotropic metal with brushed texture
+const anisotropicMetal = (color, metalness = 0.9, roughness = 0.1, anisotropy = 0.5) =>
+    pbrMaterial({ color, metalness, roughness, anisotropy });
+
+// Glass material with physically plausible refractive index
+// Index of refraction ~1.5 for most glasses, with transmission and thickness
+const glassMaterial = (opts) => {
+  const {
+    color = 0xffffff,
+    ior = 1.5, // Index of refraction
+    thickness = 1.0,
+    transmission = 0.8,
+    roughness = 0.0,
+    ...rest
+  } = opts;
+  
+  const mat = new T.MeshStandardMaterial({
+    color,
+    transmission,
+    thickness,
+    roughness,
+    ior,
+    ...rest,
+  });
+  
+  return mat;
+};

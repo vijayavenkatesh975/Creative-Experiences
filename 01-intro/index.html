@@ -6,7 +6,10 @@
     <link rel="icon" href="data:," />
     <title>Beyond the Scroll — Creative Experiences</title>
     <meta name="theme-color" content="#080808" />
+<<<<<<< HEAD
     <link rel="preload" as="image" href="/studio/space.webp" />
+    <link rel="preload" as="image" href="/assets/images/chrome.webp" />
+    <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <main id="stage">
@@ -27,20 +30,15 @@
             /></svg
           >Creative<br />Experiences
         </div>
-        <div class="tools">
-          <button id="sound" aria-label="Toggle sound">
-            <b>▏▎▏▎▏</b><span>Sound off</span></button
-          ><button id="record" aria-label="Capture mode" title="Capture mode">
-            <svg viewBox="0 0 24 24">
-              <rect x="2" y="6" width="14" height="12" rx="3" />
-              <path d="M16 10l6-4v12l-6-4" />
-            </svg></button
-          ><button id="full" aria-label="Fullscreen">
-            <svg viewBox="0 0 24 24">
-              <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
-            </svg>
-          </button>
-        </div>
+        <nav class="liquid-glass">
+          <div class="lens" id="lens1">Chapter 1</div>
+          <div class="lens" id="lens2">Chapter 2</div>
+          <div class="lens" id="lens3">Chapter 3</div>
+          <div class="lens" id="lens4">Chapter 4</div>
+          <div class="lens" id="lens5">Chapter 5</div>
+          <div class="lens" id="lens6">Chapter 6</div>
+          <div class="indicator" id="indicator"></div>
+        </nav>
       </header>
       <footer>
         <button id="next"><i>↓</i><span>Scroll to explore</span></button>
@@ -56,15 +54,19 @@
         <option>9:16</option>
         <option>16:9</option>
         <option>1:1</option>
-        <option>4:5</option></select
-      ><select aria-label="Duration" id="duration">
+        <option>4:5</option>
+      </select>
+      <select aria-label="Duration" id="duration">
         <option>15</option>
         <option selected>30</option>
         <option>45</option>
-        <option>60</option></select
-      >s<select aria-label="Scene" id="scene">
-        <option>All scenes</option></select
-      ><button id="play">Play</button><button id="reset">Restart</button
+        <option>60</option>
+      </select>s
+      <select aria-label="Scene" id="scene">
+        <option>All scenes</option>
+      </select>
+      <button id="play">Play</button>
+      <button id="reset">Restart</button
       ><button id="hide">Hide UI</button><button id="expand">Fullscreen</button
       ><button id="exit">Close</button>
     </aside>

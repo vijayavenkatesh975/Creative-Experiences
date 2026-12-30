@@ -10,6 +10,47 @@ const stage = $("main"),
   art = id("art"),
   body = document.body,
   panel = $("aside");
+// Motion easing curves weighted by object type
+// Heavy objects: ease-in-out with slower velocity
+// Light objects: spring dynamics with overshoot
+// Liquid: smooth bezier with wave pattern
+// Mechanical: precise cubic-bezier paths
+const easing = {
+  // Standard ease-out
+  standard: (v) => clamp(v) ** 2 * (3 - 2 * clamp(v)),
+  // Heavy object inertia
+  heavy: (v) => {
+    const t = clamp(v);
+    return t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2;
+  },
+  // Light/spring dynamics with overshoot
+  spring: (v, stiffness = 0.3, damping = 0.2) => {
+    const t = clamp(v);
+    const velocity = -stiffness * t + damping * (1 - t);
+    return t + velocity * 0.16;
+  },
+  // Liquid motion with wave pattern
+  liquid: (v) => {
+    const t = clamp(v);
+    return 0.5 * (1 - cos(t * PI)) * (1 + 0.1 * sin(t * 8));
+  },
+  // Mechanical precision
+  mechanical: (v) => {
+    const t = clamp(v);
+    return 3 * t * t - 2 * t * t * t;
+  },
+  // Anticipation before action
+  anticipate: (v) => {
+    const t = clamp(v);
+    return t < 0.3 ? 0 : 2.5 * pow(t - 0.3, 3) * (1 - t);
+  },
+  // Follow-through with gradual decay
+  followthrough: (v, lastV = 0) => {
+    const t = clamp(v);
+    const decay = 0.85;
+    return t * decay + lastV * (1 - decay);
+  }
+};
 const names = [
   "The spark",
   "Creative direction",
