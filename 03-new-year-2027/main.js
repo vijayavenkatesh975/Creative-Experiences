@@ -135,7 +135,35 @@ function show(i) {
       .join("") + img("b" + i, "bottle");
   $("#art").append(layer);
   layer.querySelectorAll("button").forEach((b) => (b.onclick = () => note(i)));
-  layer.lastChild.onclick = () => viewer(i);
+  const bottle = layer.lastChild;
+  bottle.alt = "Inspect " + d[0];
+  bottle.tabIndex = 0;
+  bottle.role = "button";
+  bottle.draggable = false;
+  let origin,
+    swiped = false;
+  bottle.onpointerdown = (e) => {
+    origin = e.clientX;
+    swiped = false;
+    bottle.setPointerCapture(e.pointerId);
+  };
+  bottle.onpointerup = (e) => {
+    let dx = e.clientX - origin;
+    if (Math.abs(dx) > 48) {
+      swiped = true;
+      select(i - Math.sign(dx));
+    }
+  };
+  bottle.onclick = (e) => {
+    if (!swiped || !e.detail) viewer(i);
+  };
+  bottle.onkeydown = (e) => {
+    if (["Enter", " "].includes(e.key)) {
+      e.preventDefault();
+      viewer(i);
+    }
+  };
+
   if (old) {
     old.inert = true;
     old.style.pointerEvents = "none";
@@ -452,6 +480,39 @@ let selected = [0, 1],
   holding = false,
   start;
 const liquid = $("#glass div");
+const ratio = $("#ratio");
+function balance() {
+  let [a, b] = selected.map((i) => data[i]),
+    r = Number(ratio.value);
+  $("#ratioLabels").innerHTML =
+    "<span>" +
+    a[1] +
+    " " +
+    r +
+    "%</span><span>" +
+    b[1] +
+    " " +
+    (100 - r) +
+    "%</span>";
+  ratio.setAttribute("aria-valuetext", $("#ratioLabels").innerText);
+  const x = "#" + a[4],
+    y = "#" + b[4],
+    color = "color-mix(in oklab," + x + " " + r + "%, " + y + ")";
+  ratio.style.background = "linear-gradient(90deg," + x + "," + y + ")";
+  $("#result").style.setProperty("--juice", color);
+  $("#glass").style.setProperty(
+    "--blend",
+    "linear-gradient(150deg," + x + " -35%," + color + " 45%," + y + " 135%)",
+  );
+  $("#blend").textContent =
+    r === 50
+      ? a[8] + " meets " + b[8].toLowerCase() + "."
+      : (r > 50 ? a : b)[8] +
+        " with a hint of " +
+        (r > 50 ? b : a)[1].toLowerCase() +
+        ".";
+}
+ratio.oninput = balance;
 function mix(i) {
   if (i !== undefined && !selected.includes(i)) selected = [selected[1], i];
   else if (i !== undefined) selected.reverse();
@@ -460,23 +521,25 @@ function mix(i) {
     b.setAttribute("aria-pressed", selected.includes(j)),
   );
   $("#mix h3").textContent = a[1] + " × " + b[1];
-  $("#blend").textContent = a[8] + " meets " + b[8].toLowerCase() + ".";
-  $("#glass").style.setProperty(
-    "--blend",
-    "linear-gradient(155deg,#" + a[4] + ",#" + b[4] + ")",
-  );
+  $("#garnish").innerHTML = img("f" + a[7]) + img("f" + b[6]);
+  balance();
   if (!reduced)
     liquid.animate(
       [{ backgroundPosition: "0% 0%" }, { backgroundPosition: "90% 100%" }],
       700,
     );
-  reset();
+  paintLevel();
+}
+function paintLevel() {
+  $("#amount").textContent = Math.round(level * 330) + " / 330 ml";
+  liquid.style.transform = "translateY(" + (100 - level * 98) + "%)";
+  $("#pour").textContent = level === 1 ? "Glass full ✓" : "Hold to pour";
 }
 function pour(now) {
   if (!holding) return;
   level = Math.min(1, level + (now - start) / 2100);
   start = now;
-  liquid.style.transform = "translateY(" + (100 - level * 98) + "%)";
+  paintLevel();
   if (level === 1) stopPour();
   else requestAnimationFrame(pour);
 }
@@ -494,7 +557,7 @@ function stopPour() {
 function reset() {
   stopPour();
   level = 0;
-  liquid.style.transform = "translateY(100%)";
+  paintLevel();
 }
 let hold = $("#pour");
 hold.onpointerdown = (e) => {
@@ -516,7 +579,7 @@ hold.onkeydown = (e) => {
 hold.onkeyup = stopPour;
 $("#reset").onclick = reset;
 mix();
-let slider = $("input");
+let slider = $("#slice input");
 slider.oninput = () => {
   let x = slider.value / 50;
   all("#orange img").forEach((el, i) => {
@@ -534,6 +597,8 @@ all("#tabs button").forEach(
         el.classList.toggle("active", el === b),
       );
       $("#mix").hidden = !!i;
+      $("#amount").hidden = $("#garnish").hidden = !!i;
+      stopPour();
       $("#orange").hidden = $("#slice").hidden = !i;
       if (i) {
         $("#glass").style.setProperty("--blend", "#ff8c00");
@@ -552,9 +617,10 @@ async function viewer(i) {
       d[0] +
       "</h3>" +
       img("b" + i) +
-      '<p>Drag to rotate</p><button aria-label="Rotate left">←</button><button>Reset</button><button aria-label="Rotate right">→</button>',
+      '<p>Drag to rotate</p><label class="magnify">Zoom <input type="range" aria-label="Zoom" min="1" max="2.5" step=".1" value="1"></label><button aria-label="Rotate left">←</button><button>Reset</button><button aria-label="Rotate right">→</button>',
   );
   let el = $("article img"),
+    zoom = 1,
     angle = 0,
     update = () => (el.style.transform = "scaleX(" + Math.cos(angle) + ")"),
     down;
@@ -574,9 +640,15 @@ async function viewer(i) {
     el.onlostpointercapture = () => (down = null);
   }
   bind();
+  const magnify = $(".magnify input");
+  magnify.oninput = () => {
+    zoom = +magnify.value;
+    update();
+  };
   all("article button").forEach(
     (b, j) =>
       (b.onclick = () => {
+        if (j === 1) magnify.value = zoom = 1;
         angle = j === 1 ? 0 : angle + (j - 1) * 0.5;
         update();
       }),
@@ -591,12 +663,177 @@ async function viewer(i) {
     el.replaceWith(render.canvas);
     el = render.canvas;
     bind();
-    update = () => render.draw(angle);
+    update = () => render.draw(angle, zoom);
     update();
     dlg.addEventListener("close", render.close, { once: true });
   } catch {
+    if (!el.isConnected) return;
+    $(".magnify").hidden = true;
     $("article p").textContent = "Image preview · Drag to tilt";
     update = () =>
       (el.style.transform = "rotate(" + Math.sin(angle) * 24 + "deg)");
   }
 }
+$("#shuffle").onclick = () => {
+  let a = Math.floor(Math.random() * 5);
+  selected = [a, (a + 1 + Math.floor(Math.random() * 4)) % 5];
+  ratio.value = 20 + Math.floor(Math.random() * 13) * 5;
+  mix();
+};
+let recipes = [];
+try {
+  recipes = JSON.parse(localStorage.getItem("pulp.blends") || "[]").filter(
+    ([a, b, r]) => data[a] && data[b] && r >= 10 && r <= 90,
+  );
+} catch {
+  recipes = [];
+}
+function storeBlends() {
+  try {
+    localStorage.setItem("pulp.blends", JSON.stringify(recipes));
+    return true;
+  } catch {
+    return false;
+  }
+}
+$("#save").onclick = () => {
+  const recipe = [...selected, +ratio.value];
+  recipes = [recipe, ...recipes.filter((r) => r.join() !== recipe.join())];
+  $("#save").textContent = storeBlends() ? "✓ Saved" : "✓ This session";
+  clearTimeout(feedback);
+  feedback = setTimeout(() => ($("#save").textContent = "♡ Save blend"), 1800);
+};
+let feedback;
+$("#saved").onclick = () => {
+  modal(
+    "<h3>My blends</h3>" +
+      (recipes.length
+        ? recipes
+            .map(
+              ([a, b, r], j) =>
+                '<div class="recipe"><button data-load="' +
+                j +
+                '">' +
+                img("f" + data[a][6]) +
+                data[a][1] +
+                " " +
+                r +
+                "% · " +
+                data[b][1] +
+                " " +
+                (100 - r) +
+                '%</button><button aria-label="Remove blend" data-remove="' +
+                j +
+                '">×</button></div>',
+            )
+            .join("")
+        : "<p>Save a blend to bring it back here.</p>"),
+  );
+  all("[data-load]").forEach(
+    (el) =>
+      (el.onclick = () => {
+        const [a, b, r] = recipes[el.dataset.load];
+        selected = [a, b];
+        ratio.value = r;
+        mix();
+        dlg.close();
+      }),
+  );
+  all("[data-remove]").forEach(
+    (el) =>
+      (el.onclick = () => {
+        recipes.splice(+el.dataset.remove, 1);
+        storeBlends();
+        $("#saved").click();
+      }),
+  );
+};
+$("#menu").onclick = () => {
+  modal(
+    '<h3>Explore PULP.</h3><div class="links"><a href="#story">Our Process</a><a href="#flavours">Flavours</a><a href="#lab">Juice Lab</a><a href="#end">Collection</a><button>Compare flavours</button></div>',
+  );
+  all(".links a").forEach((el) => (el.onclick = () => dlg.close()));
+  $(".links button").onclick = () => $("#compare").click();
+};
+$("#compare").onclick = () => {
+  let pair = [current, (current + 1) % 5];
+  const scores = [
+    [3, 5, 2],
+    [5, 1, 5],
+    [4, 2, 3],
+    [2, 5, 3],
+    [4, 1, 1],
+  ];
+  function render() {
+    modal(
+      '<small>TASTING NOTES</small><h3>Compare flavours</h3><div class="duo">' +
+        pair
+          .map(
+            (i, j) =>
+              "<div>" +
+              img("b" + i) +
+              '<select aria-label="Flavour ' +
+              (j + 1) +
+              '">' +
+              data
+                .map(
+                  (d, k) =>
+                    '<option value="' +
+                    k +
+                    '" ' +
+                    (k === i ? "selected" : "") +
+                    ">" +
+                    d[0] +
+                    "</option>",
+                )
+                .join("") +
+              "</select>" +
+              ["Sweetness", "Tang", "Body"]
+                .map(
+                  (label, k) =>
+                    "<label>" +
+                    label +
+                    '<meter min="0" max="5" value="' +
+                    scores[i][k] +
+                    '"></meter></label>',
+                )
+                .join("") +
+              "</div>",
+          )
+          .join("") +
+        "</div><button>Mix these fruits ↗</button>",
+    );
+    all(".duo select").forEach(
+      (el, j) =>
+        (el.onchange = () => {
+          if (+el.value === pair[1 - j]) pair.reverse();
+          else pair[j] = +el.value;
+          render();
+          all(".duo select")[j].focus();
+        }),
+    );
+    $("article button").onclick = () => {
+      dlg.close();
+      selected = pair.slice();
+      ratio.value = 50;
+      $("#tabs button").click();
+      $("#lab").scrollIntoView();
+    };
+  }
+  render();
+};
+window.addEventListener("keydown", (e) => {
+  if (
+    dlg.open ||
+    e.target.matches("input,select") ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey ||
+    !(pos < 0.5 || (pos >= 4 && pos <= 8))
+  )
+    return;
+  if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+    e.preventDefault();
+    select(current + (e.key === "ArrowLeft" ? -1 : 1));
+  }
+});

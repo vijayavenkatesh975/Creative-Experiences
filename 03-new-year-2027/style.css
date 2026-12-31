@@ -829,3 +829,263 @@ article canvas {
     filter: none;
   }
 }
+#menu {
+  display: none;
+}
+.bottle {
+  touch-action: pan-y;
+  user-select: none;
+}
+.links {
+  display: grid;
+  gap: 10px;
+}
+.links a {
+  min-height: 44px;
+}
+.duo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.duo > div {
+  min-width: 0;
+  background: #f8ebcf;
+  padding: 14px 8px;
+  border-radius: 24px;
+}
+.duo img {
+  height: min(25svh, 200px);
+}
+.duo select {
+  width: 100%;
+  font: inherit;
+  font-size: 14px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 12px 0;
+}
+.duo label {
+  display: block;
+  text-align: left;
+  margin: 8px;
+  font-size: 13px;
+}
+meter {
+  display: block;
+  width: 100%;
+  height: 14px;
+}
+meter::-webkit-meter-optimum-value {
+  background: #ff7524;
+}
+.magnify:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 12px;
+}
+.magnify input {
+  width: 55%;
+}
+#lab .panel {
+  background: #fff7df;
+  color: var(--ink);
+  box-shadow: 0 24px 70px #7b14322e;
+  padding: 28px;
+  grid-template-columns: 56% 44%;
+}
+#tabs {
+  display: inline-flex;
+  padding: 4px;
+  background: #eedfc8;
+  border-radius: 36px;
+}
+#tabs button {
+  height: 44px;
+  color: var(--ink);
+}
+#tabs button.active,
+#pour {
+  background: var(--ink);
+  color: var(--milk);
+}
+#mix p {
+  font-size: 14px;
+  margin: 14px 0;
+}
+#choices button {
+  max-width: 64px;
+  margin: 0 2px;
+  width: 17%;
+  border: 2px solid transparent;
+}
+#choices [aria-pressed="true"] {
+  border-color: var(--color);
+  background: white;
+}
+#mix h3 {
+  font-size: clamp(23px, 2.2vw, 34px);
+  margin: 12px 0;
+}
+#ratioLabels,
+#tools,
+.recipe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#ratioLabels,
+#tools {
+  width: 90%;
+  margin: auto;
+  font-size: 13px;
+}
+#ratioLabels span {
+  font-size: 13px;
+}
+#ratio {
+  appearance: none;
+  height: 10px;
+  border-radius: 20px;
+  margin: 14px auto 0;
+  cursor: pointer;
+}
+#ratio::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 1px 6px #0004;
+}
+#tools {
+  border-top: 1px solid #391a0d25;
+  margin-top: 14px;
+}
+#result {
+  isolation: isolate;
+  padding: 55px 0;
+  border-radius: 30px;
+  background: radial-gradient(
+    ellipse,
+    color-mix(in srgb, var(--juice) 52%, white),
+    transparent 72%
+  );
+}
+#glass {
+  box-shadow:
+    inset 7px 0 8px #fff9,
+    inset -6px 0 8px #fff8,
+    0 22px 22px -14px #60230866;
+  background: linear-gradient(95deg, #fff8, #fff2, #fff7);
+}
+#glass:before {
+  position: absolute;
+  content: "PULP.";
+  font: 38px Anton;
+  color: #fff;
+  z-index: 2;
+  top: 35%;
+  left: 0;
+  right: 0;
+  text-shadow: 0 1px 4px #7b261928;
+}
+#garnish img {
+  position: absolute;
+  width: 33%;
+  left: 8%;
+  bottom: 16%;
+  z-index: 3;
+  rotate: -25deg;
+  animation: reveal 0.45s;
+}
+#garnish img + img {
+  left: 60%;
+  top: 6%;
+  rotate: 25deg;
+  z-index: -1;
+}
+#amount {
+  position: absolute;
+  bottom: 3%;
+  left: 0;
+  right: 0;
+  font-size: 14px;
+}
+.recipe button:first-child {
+  flex: 1;
+  font-size: 13px;
+  padding: 6px;
+  gap: 6px;
+}
+.recipe img {
+  height: 30px;
+  margin: 0;
+}
+@media (max-aspect-ratio: 1/1),
+  (max-height: 640px) and (orientation: landscape) {
+  #menu {
+    display: flex;
+    width: 44px;
+    color: var(--ink);
+    background: var(--milk);
+    border-radius: 50%;
+    margin-left: 8px;
+    font-size: 20px;
+  }
+  #quiz {
+    margin-left: auto;
+  }
+  #lab .panel {
+    grid-template-columns: 100%;
+    padding: 12px;
+    gap: 0;
+  }
+  #result {
+    padding: 14px 0 32px;
+  }
+  #glass {
+    height: 130px;
+    width: 98px;
+  }
+  #glass:before {
+    font-size: 30px;
+  }
+  #garnish img {
+    width: 26%;
+    left: 17%;
+    max-width: 102px;
+  }
+  #tools {
+    width: 100%;
+    font-size: 12px;
+  }
+  #mix p {
+    margin: 9px 0;
+  }
+  #lab > h2 {
+    margin: 10px 0 20px;
+  }
+  #lab {
+    padding-top: 90px;
+  }
+  #slice {
+    padding: 16px 0;
+  }
+  #orange img {
+    width: 138px;
+  }
+}
+#tabs button:not(.active) { color: var(--ink); }
+@media(min-aspect-ratio: 1/1) and (max-height: 850px) {
+  #lab { padding-top: 13svh; }
+  #lab > h2 { font-size: 11svh; margin: 1.5vh 0 3vh; }
+}
+#menu:focus-visible, button:focus-visible,a:focus-visible,.bottle:focus-visible,input:focus-visible {
+ outline:3px solid var(--ink); outline-offset:3px;box-shadow:0 0 0 6px #fff9;
+}

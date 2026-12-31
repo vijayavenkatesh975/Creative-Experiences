@@ -12,3 +12,9 @@ The existing Render static site builds main with the settings in render.yaml. Ke
 - Render motion.jsx with `npx remotion render motion.jsx Swirl /tmp/frames --sequence --image-format=png --browser-executable=/usr/bin/chromium --concurrency=1`. Convert element-00.png through element-31.png individually to public/flow/0.webp through 31.webp at quality 79. The browser requests frames by scroll position.
 - Without WebGL2 the viewer offers an image tilt. Reduced motion disables smooth scrolling, idle fruit motion and frame playback. The stage still responds to deliberate scrolling.
 - collection.blend contains the five-bottle studio still. Rebuild with `blender -b pulp.blend -P collection.py` and encode /tmp/social.png as public/social.jpg.
+
+## Flavour tools
+
+Swipe the bottle or use the left and right arrow keys to switch flavours. Open the bottle to drag and zoom. Compare shows fictional tasting notes and transfers a pair to Juice Lab. Mix ratios run from 10% to 90%. The pour level stays in place as the blend changes. Saved blends live in this browser's local storage, with session-only storage when persistence is blocked.
+
+Run `URL=http://localhost:4173 python interactions.py` with the preview running for the comparison, mixer, persistence and zoom tests.

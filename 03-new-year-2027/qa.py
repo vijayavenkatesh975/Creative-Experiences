@@ -44,7 +44,7 @@ with sync_playwright() as api:
   else:
    p.mouse.down();p.wait_for_timeout(450);p.mouse.up()
   assert '100%' not in p.eval_on_selector('#glass div','e=>e.style.transform')
-  p.click('#reset');p.click('#tabs button:last-child');p.focus('input');p.keyboard.press('End');assert p.input_value('input')=='100'
+  p.click('#reset');p.click('#tabs button:last-child');p.focus('#slice input');p.keyboard.press('End');assert p.input_value('#slice input')=='100'
   go(12);snap('end');p.click('#range button:nth-child(2)');p.wait_for_timeout(300)
   assert p.text_content('#selector h3')=='Mango Magic'
   print(p.evaluate("""async()=>{let f=[],t=performance.now();for(let i=0;i<60;i++){await new Promise(requestAnimationFrame);scrollTo({top:(5-i*.08)*innerHeight,behavior:'instant'});let n=performance.now();f.push(n-t);t=n}return [performance.memory.usedJSHeapSize,f.sort((a,b)=>a-b)[30],f[56]]}"""),errors,flush=True)

@@ -22,9 +22,10 @@
       <a class="logo" href="#home">PULP.</a>
       <nav>
         <a href="#story">Our Process</a><a href="#flavours">Flavours</a
-        ><a href="#lab">Juice Lab</a>
+        ><a href="#lab">Juice Lab</a> <button id="compare">Compare</button>
       </nav>
       <button id="quiz">Find Your Flavour <span>✳</span></button>
+      <button id="menu" aria-label="Open navigation">☰</button>
     </header>
     <main id="home">
       <section id="film">
@@ -83,12 +84,27 @@
               <button>Mix & pour</button><button>Freshness</button>
             </div>
             <div id="mix">
-              <p>Pick two fruits for your blend.</p>
+              <p>Pick two fruits, then balance your blend.</p>
               <div id="choices"></div>
               <h3></h3>
+              <div id="ratioLabels"></div>
+              <input
+                id="ratio"
+                type="range"
+                min="10"
+                max="90"
+                step="5"
+                value="50"
+                aria-label="First fruit percentage"
+              />
               <p id="blend"></p>
               <button class="pill" id="pour">Hold to pour</button>
               <button id="reset">Reset</button>
+              <div id="tools">
+                <button id="shuffle">⤨ Surprise me</button
+                ><button id="save">♡ Save blend</button
+                ><button id="saved">My blends</button>
+              </div>
             </div>
             <div id="slice" hidden>
               <h3>From tree to glass</h3>
@@ -98,7 +114,9 @@
             </div>
           </div>
           <div id="result">
+            <div id="garnish"></div>
             <div id="glass"><div></div></div>
+            <output id="amount">0 / 330 ml</output>
             <div id="orange" hidden>
               <img src="/f0.webp" alt="Orange" /><img
                 src="/f1.webp"

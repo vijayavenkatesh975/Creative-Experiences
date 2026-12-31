@@ -46,7 +46,9 @@ export async function load(img, d) {
   }
   return {
     canvas,
-    draw(a) {
+    draw(a, zoom) {
+      cam.zoom = zoom;
+      cam.updateProjectionMatrix();
       scene.rotation.y = a;
       renderer.render(root, cam);
     },
