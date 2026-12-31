@@ -1,53 +1,52 @@
-"""Run with python qa.py against a running production preview."""
-import os,struct,time
 from playwright.sync_api import sync_playwright
-url=os.getenv('URL','http://localhost:4173/')
-p=sync_playwright().start()
-b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-gpu'])
-errors=[]
-for w,h in [(390,844),(1366,768),(360,800),(1920,1080)]:
- t=b.new_page(viewport=dict(width=w,height=h),has_touch=w<500)
- t.set_default_timeout(15000)
- t.on('pageerror',lambda e:errors.append(str(e)))
- t.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
- if w!=390:t.add_init_script("const old=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(k,...a){return k.startsWith('webgl')?null:old.call(this,k,...a)}")
- if w==1920:t.route('**/clock.webp',lambda r:(time.sleep(1),r.continue_()))
- t.clock.set_fixed_time('2026-12-31T18:29:57Z')
- t.goto(url)
- def click(s):t.get_by_text(s,exact=True).first.click()
- def nextscene():t.locator('.primary').click()
- def shot(n):
-  t.wait_for_timeout(780)
-  assert t.locator('.s'+str(n)).count()
-  if w==390:t.screenshot(path='/tmp/sc%d.jpg'%n)
- shot(0)
- assert t.locator('.count div').last.inner_text().startswith('03')
- print(w,'FPS',t.evaluate('''()=>new Promise(r=>{let i=0,s=performance.now();function tick(now){if(now-s>1100)r(Math.round(i*1000/(now-s)));else{i++;requestAnimationFrame(tick)}}requestAnimationFrame(tick)})'''),flush=True)
- if w<500:
-  session=t.context.new_cdp_session(t)
-  for k,y in [('touchStart',500),('touchMove',350),('touchEnd',0)]:session.send('Input.dispatchTouchEvent',dict(type=k,touchPoints=[dict(x=100,y=y)] if y else []))
- else:t.mouse.wheel(0,200)
- shot(1)
- t.locator('[type=file]').set_input_files(['public/sun.webp','public/clock.webp'])
- assert t.locator('.p0 img').get_attribute('src').startswith('blob:')
- nextscene();shot(2);click('Fear');click('Release');nextscene();shot(3);t.locator('.cards button').nth(4).click()
- assert t.locator('[aria-live]').inner_text()
- nextscene();shot(4);t.locator('textarea').fill('PrivateWish');click('Release lantern');shot(4)
- nextscene();shot(5);t.locator('textarea').fill('PrivateLetter');click('Seal letter')
- with t.expect_download() as d:click('Download letter')
- assert 'PrivateLetter' in d.value.path().read_text()
- nextscene();shot(6);t.locator('input').fill('Maya');nextscene();shot(7)
- assert 'Maya' in t.locator('h2').inner_text()
- click('Replay celebration');nextscene();t.locator('input').fill('Sam');t.locator('select').select_option('Family');t.locator('textarea').fill('Hello 2027!')
- for label,height in [('Story',1920),('Square',1080)]:
-  with t.expect_download() as d:t.get_by_text(label+' PNG').click()
-  assert struct.unpack('>II',d.value.path().read_bytes()[16:24])==(1080,height)
- from urllib.parse import parse_qs,urlparse
- text=parse_qs(urlparse(t.get_by_text('WhatsApp').get_attribute('href')).query)['text'][0]
- assert 'Private' not in text and 'Maya' not in text
- t.goto(text.split(' ')[-1]);t.reload();t.get_by_text('Hello 2027!',exact=True).wait_for()
- click('Restart');shot(0);t.clock.set_fixed_time('2026-12-31T18:30:00Z');shot(7)
- assert not t.locator('.count').count()
- t.close();print('PASS',w,errors,flush=True)
-b.close()
-assert not errors
+import os
+url=os.getenv('URL','http://localhost:4173')
+with sync_playwright() as api:
+ b=api.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--enable-unsafe-swiftshader','--disable-gpu'])
+ for w,h in [(1366,768),(390,844),(360,800),(768,1024),(1920,1080)]:
+  if os.getenv("WIDTH") and str(w)!=os.getenv("WIDTH"):continue
+  p=b.new_page(viewport={'width':w,'height':h},has_touch=w<1024)
+  errors=[]
+  p.on('pageerror',lambda e:errors.append(e.stack))
+  p.on('console',lambda m:errors.append(m.text[:160]) if m.type=='error' else None)
+  if w==360:p.add_init_script("const get=HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext=function(t,...a){return t==='webgl2'?null:get.call(this,t,...a)}")
+  p.set_default_timeout(20000)
+  p.goto(url);p.wait_for_timeout(500)
+  def snap(s):p.screenshot(path=f'/tmp/{w}{s}.png')
+  def go(y):
+   p.evaluate("y=>scrollTo({top:y*innerHeight,behavior:'instant'})",y);p.wait_for_timeout(380)
+   assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+  snap('')
+  print(w,p.evaluate("performance.getEntriesByType('paint').map(x=>x.startTime)"),flush=True)
+  p.click('.row>button:last-child');assert p.text_content('#selector h3')=='Mango Magic'
+  p.click('.layer:last-child .fruit');p.keyboard.press('Escape')
+  for y in [1,1.45,2,3,4,5,6,7,8,9,6,4]:
+   go(y)
+
+   if w==1366 and y<4:snap(str(y))
+   if y in range(4,9):
+    name=['Citrus Rush','Mango Magic','Berry Bliss','Kiwi Kick','Melon Wave'][y-4]
+    p.wait_for_function('name=>document.querySelector("#selector h3").textContent===name',arg=name)
+  p.wait_for_timeout(550);snap('fl')
+  p.click('#view');p.wait_for_timeout(1200);snap('view')
+  print(p.inner_text('article p'),p.locator('article canvas').count(),errors,flush=True)
+  if w<1024:
+   c=p.context.new_cdp_session(p)
+   def touch(kind,x,y):
+    c.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[] if kind=='End' else [dict(x=x,y=y)]))
+   touch('Start',w/2,h/2);touch('Move',w/2+75,h/2);touch('End',0,0)
+  p.mouse.move(w/2,h/2);p.mouse.down();p.mouse.move(w/2+90,h/2,steps=5);p.mouse.up();p.click('article button:nth-last-child(2)');p.keyboard.press('Escape')
+  p.click('#quiz');p.click('article button');p.click('article button');go(10);snap('lab')
+  p.click('#choices button:last-child');assert 'Watermelon' in p.inner_text('#mix h3')
+  hold=p.locator('#pour');hold.hover()
+  if w<1024:
+   r=hold.bounding_box();touch('Start',r['x']+20,r['y']+20);p.wait_for_timeout(450);touch('End',0,0)
+  else:
+   p.mouse.down();p.wait_for_timeout(450);p.mouse.up()
+  assert '100%' not in p.eval_on_selector('#glass div','e=>e.style.transform')
+  p.click('#reset');p.click('#tabs button:last-child');p.focus('input');p.keyboard.press('End');assert p.input_value('input')=='100'
+  go(12);snap('end');p.click('#range button:nth-child(2)');p.wait_for_timeout(300)
+  assert p.text_content('#selector h3')=='Mango Magic'
+  print(p.evaluate("""async()=>{let f=[],t=performance.now();for(let i=0;i<60;i++){await new Promise(requestAnimationFrame);scrollTo({top:(5-i*.08)*innerHeight,behavior:'instant'});let n=performance.now();f.push(n-t);t=n}return [performance.memory.usedJSHeapSize,f.sort((a,b)=>a-b)[30],f[56]]}"""),errors,flush=True)
+  assert not errors
+  p.close()

@@ -2,28 +2,125 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>2027 — A New Chapter | An Interactive New Year Experience</title>
-    <meta name="theme-color" content="#06091a" />
-    <meta
-      name="description"
-      content="Leave the past behind, relive your memories, make a wish and begin your next chapter with an unforgettable interactive New Year experience."
-    />
-    <meta property="og:title" content="2027 — A New Chapter" />
-    <meta property="og:type" content="website" />
-    <meta
-      property="og:description"
-      content="Some memories stay. Some things change. Life begins again."
-    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PULP. — Freshness in Every Scroll.</title>
+    <meta property="og:title" content="PULP. — Freshness in Every Scroll." />
     <meta
       property="og:image"
       content="https://two027-a-new-chapter.onrender.com/social.jpg"
     />
-    <link rel="icon" href="/star.svg" />
-    <link rel="preload" as="image" href="/clock.webp" />
+    <meta
+      name="description"
+      content="Meet five vivid juices, explore the fruit and mix your own at the PULP. juice lab."
+    />
+    <link rel="icon" href="/icon.svg" />
+    <link rel="preload" href="/b0.webp" as="image" />
   </head>
-  <body style="margin: 0; background: #06091a">
-    <div id="root"></div>
-    <script type="module" src="/main.tsx"></script>
+  <body>
+    <div id="sky"></div>
+    <header>
+      <a class="logo" href="#home">PULP.</a>
+      <nav>
+        <a href="#story">Our Process</a><a href="#flavours">Flavours</a
+        ><a href="#lab">Juice Lab</a>
+      </nav>
+      <button id="quiz">Find Your Flavour <span>✳</span></button>
+    </header>
+    <main id="home">
+      <section id="film">
+        <div id="stage">
+          <h1>PULP.</h1>
+          <div id="shadow"></div>
+          <div id="art"></div>
+          <canvas id="drops"></canvas>
+          <div id="press">
+            <img src="/f0.webp" alt="" /><img src="/f1.webp" alt="" /><img
+              src="/f2.webp"
+              alt=""
+            /><img src="/f1.webp" alt="" /><img src="/swirl.webp" alt="" />
+          </div>
+          <div id="ice">
+            <img src="/f11.webp" alt="" /><img src="/f11.webp" alt="" /><img
+              src="/f11.webp"
+              alt=""
+            />
+          </div>
+          <div id="assembly">
+            <div></div>
+            <div class="fill"></div>
+            <img src="/b0.webp" alt="" /><img src="/b0.webp" alt="" />
+          </div>
+          <div id="intro">
+            <h2>Freshness in <br />Every Scroll.</h2>
+            <a class="pill" href="#flavours">Explore Flavours <span>↓</span></a>
+          </div>
+          <a id="scroll" href="#story"><i></i>Scroll to explore</a>
+          <div id="selector">
+            <small id="count"></small>
+            <h3></h3>
+            <div class="row">
+              <button aria-label="Previous flavour">←</button>
+              <div id="dots"></div>
+              <button aria-label="Next flavour">→</button>
+            </div>
+          </div>
+          <div id="caption">
+            <small></small>
+            <h2></h2>
+            <p></p>
+          </div>
+          <button id="view">↻ &nbsp; View in 360°</button>
+        </div>
+        <div id="story"></div>
+        <div id="flavours"></div>
+      </section>
+      <section id="lab">
+        <small>THE PULP. STUDIO</small>
+        <h2>Juice Lab</h2>
+        <div class="panel">
+          <div>
+            <div id="tabs">
+              <button>Mix & pour</button><button>Freshness</button>
+            </div>
+            <div id="mix">
+              <p>Pick two fruits for your blend.</p>
+              <div id="choices"></div>
+              <h3></h3>
+              <p id="blend"></p>
+              <button class="pill" id="pour">Hold to pour</button>
+              <button id="reset">Reset</button>
+            </div>
+            <div id="slice" hidden>
+              <h3>From tree to glass</h3>
+              <p>Slide to slice and squeeze the orange.</p>
+              <input aria-label="Freshness" type="range" value="0" />
+              <p>Whole　 ·　 Sliced　 ·　 Juiced</p>
+            </div>
+          </div>
+          <div id="result">
+            <div id="glass"><div></div></div>
+            <div id="orange" hidden>
+              <img src="/f0.webp" alt="Orange" /><img
+                src="/f1.webp"
+                alt="Slice"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="end">
+        <small>THE FULL COLLECTION</small>
+        <h2>Five of a kind.</h2>
+        <div id="range"></div>
+        <a class="pill" href="#home">Explore Again <span>↑</span></a>
+        <footer>PULP.　 /　 A fictional juice brand</footer>
+      </section>
+    </main>
+    <dialog>
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <article></article>
+    </dialog>
+    <div id="progress"></div>
+    <script type="module" src="/main.js"></script>
   </body>
 </html>
