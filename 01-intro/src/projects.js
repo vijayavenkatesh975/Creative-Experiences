@@ -13,8 +13,6 @@ export const PROJECTS = [
     summary:
       "A sensory, scroll-choreographed fragrance showcase pairing Blender Cycles crystal renders, optical-flow transitions, custom GLSL refraction shaders, and interactive bottle inspection.",
     tags: ["Blender Cycles", "Three.js", "Optical Flow", "GLSL"],
-    liveUrl: "https://perfume-eau-de-parfum.onrender.com/",
-    liveLabel: "Live Demo",
     desktopImage: "/studio/projects/perfume-desktop.webp",
     mobileImage: "/studio/projects/perfume-mobile.webp",
     metrics: [

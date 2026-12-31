@@ -378,7 +378,7 @@ function mountDynamicUI() {
       const tagsHtml = p.tags.map((t) => `<span>${t}</span>`).join("");
       const primaryAction = p.liveUrl
         ? `<a class="btn-primary magnetic" href="${p.liveUrl}" target="_blank" rel="noopener noreferrer">${p.liveLabel} ↗</a>`
-        : `<button class="btn-primary magnetic" data-proj-action="${p.actionTarget}">${p.actionLabel} →</button>`;
+        : p.actionTarget && p.actionLabel ? `<button class="btn-primary magnetic" data-proj-action="${p.actionTarget}">${p.actionLabel} →</button>` : "";
       card.innerHTML = `
         <div class="device-stage" aria-label="${p.title} desktop and mobile previews">
           <div class="frame-desktop">
@@ -396,9 +396,7 @@ function mountDynamicUI() {
           <p class="proj-summary">${p.summary}</p>
           <div class="proj-tags">${tagsHtml}</div>
           <dl class="proj-metrics">${metricsHtml}</dl>
-          <div class="proj-actions">
-            ${primaryAction}
-          </div>
+          ${primaryAction ? `<div class="proj-actions">${primaryAction}</div>` : ""}
         </div>`;
       const actionBtn = card.querySelector("[data-proj-action]");
       if (actionBtn) {
