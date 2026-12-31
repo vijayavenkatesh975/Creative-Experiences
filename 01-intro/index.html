@@ -5,72 +5,408 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
     <title>Beyond the Scroll — Creative Experiences</title>
+    <meta
+      name="description"
+      content="An interactive 3D creative marketing showcase featuring Blender Cycles assets, real-time WebGL2 inspection, material customization, and scroll-driven storytelling."
+    />
     <meta name="theme-color" content="#080808" />
     <link rel="preload" as="image" href="/studio/space.webp" />
   </head>
   <body>
     <main id="stage">
-      <div id="fallback"></div>
-      <div id="art"></div>
+      <div id="stage-tint" aria-hidden="true"></div>
+      <div id="fallback" aria-hidden="true"></div>
+      <div id="art" aria-hidden="true"></div>
       <canvas id="world"></canvas>
+
       <div id="copy">
         <div id="tag"></div>
         <h1></h1>
         <div id="sub"></div>
       </div>
+
+      <!-- Projected 3D interactive hotspots -->
+      <div id="hotspots" aria-label="Interactive hotspots"></div>
+
+      <!-- Animated hotspot info panel -->
+      <div
+        id="hotspot-card"
+        class="glass-panel"
+        role="dialog"
+        aria-modal="false"
+        aria-live="polite"
+        hidden
+      >
+        <div class="hc-head">
+          <span class="hc-cat" id="hc-cat"></span>
+          <button id="hc-close" aria-label="Close hotspot details">×</button>
+        </div>
+        <h3 id="hc-title"></h3>
+        <p class="hc-effect" id="hc-effect"></p>
+        <div class="hc-marketing">
+          <span class="hc-label">Marketing value</span>
+          <p id="hc-marketing"></p>
+        </div>
+      </div>
+
+      <!-- Subtle tap / click object interaction feedback -->
+      <div id="poke-toast" class="glass-pill" hidden role="status" aria-live="polite"></div>
+
+      <!-- Top Liquid Glass Header -->
       <header>
-        <div class="brand">
-          <svg viewBox="0 0 62 40">
+        <a class="brand" href="#journey-track" aria-label="Creative Experiences home">
+          <svg viewBox="0 0 62 40" aria-hidden="true">
             <path
               fill="currentColor"
               d="M36 1H20a19 19 0 000 38h8l5-10H20a9 9 0 010-18h11zm5 0h21l-5 10H36zm-7 14h21l-5 10H29zm5 14h21l-5 10H34z"
-            /></svg
-          >Creative<br />Experiences
+            />
+          </svg>
+          <span>Creative<br />Experiences</span>
+        </a>
+        <div class="header-links" aria-label="Section shortcuts">
+          <button class="h-link" data-scroll="#capabilities">Capabilities</button>
+          <button class="h-link" data-scroll="#customizer">Customizer</button>
+          <button class="h-link" data-scroll="#projects">Projects</button>
         </div>
         <div class="tools">
-          <button id="sound" aria-label="Toggle sound">
-            <b>▏▎▏▎▏</b><span>Sound off</span></button
-          ><button id="record" aria-label="Capture mode" title="Capture mode">
-            <svg viewBox="0 0 24 24">
+          <button id="sound" aria-label="Toggle sound" class="glass-pill">
+            <b>▏▎▏▎▏</b><span>Sound off</span>
+          </button>
+          <button id="record" aria-label="Capture mode" title="Capture mode" class="glass-pill">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
               <rect x="2" y="6" width="14" height="12" rx="3" />
               <path d="M16 10l6-4v12l-6-4" />
-            </svg></button
-          ><button id="full" aria-label="Fullscreen">
-            <svg viewBox="0 0 24 24">
+            </svg>
+          </button>
+          <button id="full" aria-label="Fullscreen" title="Fullscreen" class="glass-pill">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
             </svg>
           </button>
         </div>
       </header>
+
+      <!-- Minimal Floating 3D Studio Controls (Right edge on desktop, collapsible chip on mobile) -->
+      <div id="inspector" class="glass-pill" aria-label="Interactive 3D inspector">
+        <button
+          id="inspect-toggle"
+          title="Drag & zoom 3D object"
+          aria-label="Toggle 3D inspection"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+            <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+          </svg>
+          <span class="ins-label">Inspect</span>
+        </button>
+        <button
+          id="hotspot-toggle"
+          title="Toggle interactive hotspots"
+          aria-label="Toggle interactive hotspots"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <circle cx="12" cy="12" r="8" stroke-dasharray="3 3" />
+          </svg>
+          <span class="ins-label">Hotspots</span>
+        </button>
+        <button
+          id="autoplay"
+          title="Auto-play cinematic tour"
+          aria-label="Auto-play cinematic tour"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" id="autoplay-icon">
+            <polygon points="7,5 19,12 7,19" fill="currentColor" stroke="none" />
+          </svg>
+          <span class="ins-label" id="autoplay-label">Play tour</span>
+        </button>
+        <span class="ins-sep" aria-hidden="true"></span>
+        <div class="swatches" role="group" aria-label="Material finish" id="scene-swatches"></div>
+        <button
+          id="reset-view"
+          title="Reset 3D camera view"
+          aria-label="Reset 3D camera view"
+          hidden
+        >
+          ↺
+        </button>
+      </div>
+
+      <!-- Inspect-mode subtle gesture hint -->
+      <div id="inspect-hint" class="glass-pill" hidden>
+        Drag to rotate &nbsp;·&nbsp; Scroll or pinch to zoom &nbsp;·&nbsp; Tap object
+      </div>
+
+      <!-- Bottom Floating Liquid Glass Scene Navigator -->
       <footer>
-        <button id="next"><i>↓</i><span>Scroll to explore</span></button>
-        <nav></nav>
+        <button id="next" class="magnetic">
+          <i aria-hidden="true">↓</i><span>Scroll to explore</span>
+        </button>
+        <nav aria-label="Scene navigation"></nav>
         <div id="counter"></div>
       </footer>
+
+      <!-- Scene 06 Ending Actions -->
       <div id="end">
-        <button id="replay">↺ Replay experience</button>
+        <button id="replay" class="magnetic">↺ Replay experience</button>
+        <button id="explore-studio" class="glass-pill magnetic" data-scroll="#capabilities">
+          Explore showcase ↓
+        </button>
       </div>
     </main>
+
+    <!-- Exact scroll runway for the 6-scene film -->
+    <div id="journey-track" aria-hidden="true"></div>
+
+    <!-- Seamless Interactive Marketing Showcase (slides smoothly over stage) -->
+    <div id="showcase">
+      <div class="showcase-fade" aria-hidden="true"></div>
+
+      <!-- 1. Creative Capabilities Showcase -->
+      <section id="capabilities" class="section reveal" aria-labelledby="cap-heading">
+        <div class="section-head">
+          <span class="eyebrow">01 / Creative Capabilities</span>
+          <h2 id="cap-heading">Built to move products beyond flat pages.</h2>
+          <p class="section-lead">
+            Select any capability to jump straight into its live real-time scene or open the interactive 3D configurator.
+          </p>
+        </div>
+        <div class="cap-grid" id="cap-grid"></div>
+      </section>
+
+      <!-- 2. Before & After Draggable Comparison -->
+      <section id="comparison" class="section reveal" aria-labelledby="cmp-heading">
+        <div class="section-head">
+          <span class="eyebrow">02 / Static vs. Interactive</span>
+          <h2 id="cmp-heading">Why craft changes perception.</h2>
+          <p class="section-lead">
+            Drag the handle to compare a conventional flat catalog still against the studio-lit Forma 35 Blender Cycles presentation.
+          </p>
+        </div>
+        <div
+          class="compare-frame glass-surface"
+          id="compare-frame"
+          style="--split: 50%"
+          aria-label="Before and after comparison"
+        >
+          <!-- After (Bottom full layer) -->
+          <div class="compare-layer compare-after">
+            <img
+              src="/studio/camera.webp"
+              alt="Forma 35 upgraded Blender Cycles studio-lit render with pebbled leatherette and brushed titanium"
+              loading="lazy"
+            />
+            <div class="compare-badge after-badge">
+              <span>After</span> <b class="cmp-ext">Cycles PBR + Interactive 3D</b>
+            </div>
+            <div class="compare-specs" aria-hidden="true">
+              <span>Pebbled leather normal</span>
+              <span>Brushed titanium plates</span>
+              <span>5-light OptiX rig</span>
+            </div>
+          </div>
+          <!-- Before (Top clipped layer) -->
+          <div class="compare-layer compare-before">
+            <img
+              src="/studio/camera-before.webp"
+              alt="Earlier flat-shaded Forma 35 camera render on a plain catalog card"
+              loading="lazy"
+            />
+            <div class="compare-badge before-badge">
+              <span>Before</span> <b class="cmp-ext">Conventional static still</b>
+            </div>
+            <div class="compare-static-note" aria-hidden="true">
+              Flat lighting · Fixed angle · No material feedback
+            </div>
+          </div>
+          <div
+            class="compare-handle"
+            id="compare-handle"
+            role="slider"
+            tabindex="0"
+            aria-label="Comparison divider"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="50"
+          >
+            <span class="handle-line"></span>
+            <span class="handle-knob" aria-hidden="true">⇆</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Mini Experience Customizer (Reuses the exact same WebGL2 renderer!) -->
+      <section id="customizer" class="customizer-section" aria-labelledby="cust-heading">
+        <div class="customizer-layout">
+          <!-- Interactive transparent viewport window over the pinned live 3D model -->
+          <div
+            class="customizer-stage"
+            id="customizer-stage"
+            role="application"
+            aria-label="Interactive 3D product preview — drag to rotate, scroll or pinch to zoom"
+          >
+            <div class="cust-stage-hud">
+              <span class="glass-pill cust-badge" id="cust-live-badge">Live WebGL2 · Shared Pipeline</span>
+              <button class="glass-pill cust-reset" id="cust-reset-btn" aria-label="Reset customizer camera view">
+                ↺ Reset view
+              </button>
+            </div>
+            <p class="cust-gesture-hint">Drag to orbit · Pinch to zoom · Tap object</p>
+          </div>
+
+          <!-- Liquid Glass Controls Card -->
+          <div class="customizer-panel glass-panel reveal">
+            <span class="eyebrow">03 / Mini Experience Customizer</span>
+            <h2 id="cust-heading">Direct the look live.</h2>
+            <p class="cust-note" id="cust-style-note">
+              Warm titanium, vermilion rim, measured inertia
+            </p>
+
+            <div class="ctrl-group">
+              <span class="ctrl-label">3D Subject</span>
+              <div class="seg-row" id="cust-subject" role="group" aria-label="3D subject">
+                <button data-subject="camera" aria-pressed="true">Forma 35</button>
+                <button data-subject="lens" aria-pressed="false">Optics</button>
+                <button data-subject="mercury" aria-pressed="false">Mercury</button>
+                <button data-subject="devices" aria-pressed="false">Screens</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <span class="ctrl-label">Visual style</span>
+              <div class="seg-row" id="cust-style" role="group" aria-label="Visual style"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <span class="ctrl-label">Material finish</span>
+              <div class="swatch-grid" id="cust-material" role="group" aria-label="Material finish"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <span class="ctrl-label">Lighting rig</span>
+              <div class="seg-row" id="cust-lighting" role="group" aria-label="Lighting rig"></div>
+            </div>
+
+            <div class="ctrl-group">
+              <label class="ctrl-label ctrl-row" for="cust-intensity">
+                <span>Animation intensity</span>
+                <strong id="cust-intensity-val">72%</strong>
+              </label>
+              <input
+                type="range"
+                id="cust-intensity"
+                min="0"
+                max="100"
+                value="72"
+                aria-label="Animation intensity"
+              />
+            </div>
+
+            <button class="btn-primary magnetic cust-brief-btn" id="cust-open-brief">
+              Use this direction in a brief ↗
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Project Showcase (Data-driven from src/projects.js) -->
+      <section id="projects" class="section reveal" aria-labelledby="proj-heading">
+        <div class="section-head">
+          <span class="eyebrow">04 / Selected Work</span>
+          <h2 id="proj-heading">Desktop to mobile, built to perform.</h2>
+          <p class="section-lead">
+            Live case studies structured so future launches can be added in minutes.
+          </p>
+        </div>
+        <div class="project-list" id="project-list"></div>
+      </section>
+
+      <!-- 5. Marketing CTA -->
+      <section id="cta" class="section cta-section reveal" aria-labelledby="cta-heading">
+        <div class="cta-card glass-panel">
+          <span class="eyebrow">05 / Creative Experiences Studio</span>
+          <h2 id="cta-heading">Your Product.<br />Beyond the Ordinary.</h2>
+          <p class="cta-sub">
+            From scroll-driven product films to live interactive 3D configurators — every frame engineered for attention and clarity.
+          </p>
+          <div class="cta-actions">
+            <button class="btn-primary magnetic" id="cta-explore">Explore Experiences</button>
+            <button class="glass-pill btn-sec magnetic" data-scroll="#projects">View Projects</button>
+            <button class="glass-pill btn-sec magnetic" id="cta-start">Start a Project ↗</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <div class="sf-brand">Creative Experiences</div>
+        <div class="sf-meta">
+          <span>Blender 5.3 Cycles · Three.js WebGL2 · Meshopt GLB</span>
+          <a
+            href="https://github.com/vijayavenkatesh975/Creative-Experiences"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Source on GitHub ↗</a
+          >
+        </div>
+      </footer>
+    </div>
+
+    <!-- Transparent Project Brief Modal (no fake contact email/backend!) -->
+    <dialog id="brief-modal" class="glass-panel brief-modal" aria-labelledby="brief-title">
+      <div class="hc-head">
+        <span class="hc-cat">Project Brief Builder</span>
+        <button id="brief-close" aria-label="Close project brief modal">×</button>
+      </div>
+      <h3 id="brief-title">Your direction is ready.</h3>
+      <p class="brief-note">
+        This showcase demo does not invent contact details or store form submissions. Copy the tailored creative brief below or inspect the verified repository.
+      </p>
+      <pre class="brief-preview" id="brief-preview"></pre>
+      <div class="brief-actions">
+        <button class="btn-primary magnetic" id="brief-copy">Copy brief</button>
+        <a
+          class="glass-pill btn-sec"
+          href="https://github.com/vijayavenkatesh975/Creative-Experiences"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Open GitHub repo ↗</a
+        >
+      </div>
+      <div id="brief-status" role="status" aria-live="polite"></div>
+    </dialog>
+
+    <!-- Preserved Capture Mode Panel -->
     <aside hidden>
       <select id="ratio" aria-label="Frame">
         <option>9:16</option>
         <option>16:9</option>
         <option>1:1</option>
-        <option>4:5</option></select
-      ><select aria-label="Duration" id="duration">
+        <option>4:5</option>
+      </select>
+      <select aria-label="Duration" id="duration">
         <option>15</option>
         <option selected>30</option>
         <option>45</option>
-        <option>60</option></select
-      >s<select aria-label="Scene" id="scene">
-        <option>All scenes</option></select
-      ><button id="play">Play</button><button id="reset">Restart</button
-      ><button id="hide">Hide UI</button><button id="expand">Fullscreen</button
-      ><button id="exit">Close</button>
+        <option>60</option>
+      </select>
+      s
+      <select aria-label="Scene" id="scene">
+        <option>All scenes</option>
+      </select>
+      <button id="play">Play</button>
+      <button id="reset">Restart</button>
+      <button id="hide">Hide UI</button>
+      <button id="expand">Fullscreen</button>
+      <button id="exit">Close</button>
     </aside>
+
+    <!-- Preserved Progressive Startup Loader & Recovery -->
     <div id="load">
-      Creative Experiences <output>Opening studio</output
-      ><button hidden id="retry">Try again ↻</button>
+      Creative Experiences <output>Opening studio</output>
+      <button hidden id="retry">Try again ↻</button>
     </div>
 
     <script>

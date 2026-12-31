@@ -27,3 +27,10 @@ The older product shots and asphalt described above are legacy assets. The curre
 - camera.webp is a Cycles render from the project model. display.webp and phone.webp are original layouts using that render. f0 through f5 are browser render stills from the standalone preview.
 - space.webp is a generated studio background under the applicable OpenAI terms, compressed to WebP quality 89. No third-party photography was added.
 - Existing fonts and runtime sound synthesis retain their previous notices. Forma is a fictional design exercise. No trademark clearance is implied.
+
+## Interactive Showcase Edition (v2)
+
+- `studio/model_v2.py` upgrades `Forma.blend` and `public/studio/forma.glb` with pebbled leatherette, brushed titanium plates, recessed rangefinder optics, hotshoe mount with brass contact, strap lugs, rear LCD & eyepiece, Phone rear triple-lens array, and a parallel-transport (Bishop-frame) Mercury knot-to-heart morph. Original assets are kept locally in ignored `.qa/`.
+- `public/studio/camera.webp` is a 1200 × 960 Blender 5.3 Cycles OptiX render (48 samples, AgX Medium High Contrast). `public/studio/camera-before.webp` retains the earlier v1 camera render solely for the Before/After comparison. `display.webp` and `phone.webp` were regenerated via `studio/screens.js`.
+- `leather-normal.webp`, `leather-rough.webp`, `brushed-normal.webp`, and `brushed-rough.webp` are procedurally generated seamless NumPy PBR tiles from `studio/model_v2.py`.
+- `public/studio/projects/perfume-desktop.webp` and `perfume-mobile.webp` are optimized preview captures of the project owner's companion Perfume showcase (`https://perfume-eau-de-parfum.onrender.com/`).

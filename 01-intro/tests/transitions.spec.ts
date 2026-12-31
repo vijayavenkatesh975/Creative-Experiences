@@ -1,5 +1,6 @@
 import { test, expect, visit } from "./fixture";
 import fs from "node:fs";
+
 test("journey", async ({ page }, info) => {
   await visit(page);
   const tab = await page.context().newPage();
@@ -22,28 +23,27 @@ test("journey", async ({ page }, info) => {
     requestAnimationFrame(f);
   });
   for (const p of [0, 1.23, 2.69, 3.36, 4.81, 6, 4.81, 3.36, 2.69, 1.23, 0]) {
-    await page.evaluate(
-      (p) =>
-        scrollTo(
-          0,
-          ((document.documentElement.scrollHeight - innerHeight) * p) / 6,
-        ),
-      p,
-    );
+    await page.evaluate((p) => {
+      const track = document.getElementById("journey-track");
+      const range = (track ? track.offsetHeight : document.documentElement.scrollHeight) - innerHeight;
+      scrollTo({ top: (range * p) / 6, behavior: "instant" });
+    }, p);
     await page.waitForFunction(
       (p) => Math.abs(Number(document.body.dataset.position) - p) < 0.004,
       p,
     );
     await expect(page.locator("nav [aria-current=step]")).toHaveAttribute(
       "title",
-      [
-        "The spark",
-        "Creative direction",
-        "Product advertising",
-        "Digital experiences",
-        "Motion design",
-        "Beyond the scroll",
-      ][Math.min(5, Math.floor(p))],
+      new RegExp(
+        [
+          "The spark",
+          "Creative direction",
+          "Product advertising",
+          "Digital experiences",
+          "Motion design",
+          "Beyond the scroll",
+        ][Math.min(5, Math.floor(p))],
+      ),
     );
     await page.screenshot({
       path: info.outputPath("scene-" + Math.floor(p) + ".jpg"),
