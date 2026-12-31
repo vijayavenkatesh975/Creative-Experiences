@@ -100,7 +100,7 @@ main.customizer-active canvas {
 }
 
 main.customizer-active header {
-  opacity: 0.94;
+  visibility: hidden;
 }
 
 #stage-tint {
@@ -1028,7 +1028,13 @@ nav button:hover:before {
   align-items: center;
 }
 .customizer-stage {
-  position: relative;
+  position: sticky;
+  top: 5svh;
+  align-self: start;
+  overflow: hidden;
+  isolation: isolate;
+  z-index: 2;
+  background: radial-gradient(ellipse at 80% 20%, #361810, #09090b 74%);
   min-height: min(68vh, 580px);
   border-radius: 28px;
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -1038,6 +1044,9 @@ nav button:hover:before {
   flex-direction: column;
   justify-content: space-between;
   padding: 18px;
+}
+.customizer-stage canvas {
+  z-index: -1;
 }
 .customizer-stage.dragging {
   cursor: grabbing;
@@ -1487,9 +1496,20 @@ output {
     grid-template-columns: 1fr;
   }
   .customizer-stage {
-    min-height: 40svh;
+    top: 8px;
+    min-height: clamp(182px, 36svh, 390px);
+    box-shadow: 0 10px 24px #0009;
     justify-content: flex-end;
     padding-bottom: 12px;
+  }
+  .customizer-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .customizer-panel {
+    min-width: 0;
+  }
+  .customizer-panel button {
+    scroll-margin-top: 42svh;
   }
   .cust-stage-hud {
     position: absolute;

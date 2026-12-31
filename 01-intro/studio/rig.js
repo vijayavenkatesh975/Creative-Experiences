@@ -775,11 +775,11 @@ export function createRig(canvas) {
     if (state.mode === "customizer" && ready) {
       // Dedicated framing using the exact same single WebGL renderer & models
       const s =
-        Math.min(portrait ? 0.56 : 1.05, aspect * (portrait ? 0.98 : 0.56)) *
+        Math.min(1.05, aspect * 1.08) *
         state.zoom *
         bounce;
-      const cx = portrait ? 0 : -aspect * 0.92;
-      const cy = portrait ? 1.48 : -0.05;
+      const cx = 0;
+      const cy = 0;
       const t = state.customClock;
       lightRig(t * 0.45, x, y);
 
@@ -814,7 +814,7 @@ export function createRig(canvas) {
       } else if (subj === "camera" || subj === "lens") {
         const isLens = subj === "lens";
         lens.position.set(cx + x * 0.12, cy + y * 0.12, isLens ? 1.55 : 0.2);
-        lens.scale.setScalar(s * (isLens ? 1.48 : 1.02));
+        lens.scale.setScalar(s * (isLens ? 1.03 : 1.02));
         lens.rotation.set(
           0.16 + state.pitch + y * 0.14,
           -0.36 + state.yaw + sin(t * 0.55) * 0.34 * amp + x * 0.18,
@@ -833,7 +833,7 @@ export function createRig(canvas) {
         glass.material.uniforms.time.value = t * 1.2;
       } else if (subj === "mercury") {
         knot.position.set(cx + x * 0.12, cy + y * 0.12, 0.2);
-        knot.scale.setScalar(s * 1.18);
+        knot.scale.setScalar(s * 1.05);
         pulse.morphTargetInfluences[0] = 0.5 + 0.5 * sin(t * 0.65);
         knot.rotation.set(
           0.14 * cos(t * 0.7) * amp + state.pitch + y * 0.22,

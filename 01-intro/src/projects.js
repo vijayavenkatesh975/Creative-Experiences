@@ -3,10 +3,6 @@
  * hotspots, and customizer presets can be added cleanly in one place.
  */
 
-// Verified external destination from the repository metadata (no invented emails/phones).
-export const VERIFIED_REPO_URL =
-  "https://github.com/vijayavenkatesh975/Creative-Experiences";
-
 export const PROJECTS = [
   {
     id: "perfume",

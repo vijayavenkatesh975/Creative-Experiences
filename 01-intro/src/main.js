@@ -166,7 +166,7 @@ function updateScrollContext() {
   let custVisible = false;
   if (custSection) {
     const r = custSection.getBoundingClientRect();
-    custVisible = r.top < innerHeight * 0.58 && r.bottom > innerHeight * 0.42;
+    custVisible = r.top < innerHeight && r.bottom > 0;
   }
 
   const changedMode = custVisible !== inCustomizer || pastJourney !== inShowcase;
@@ -747,7 +747,15 @@ function paint(p) {
   if (loop) time = 6 + 0.55 * loop;
   const x = capture || still ? 0 : px,
     y = capture || still ? 0 : py;
-  if (draw) draw(time, w, h, x, y, quality, reel);
+  if (draw) {
+    // Keep the shared canvas in the same coordinate space as the gesture target.
+    const host = inCustomizer && !reel ? custStage : stage;
+    if (canvas.parentElement !== host) {
+      if (host === stage) art.after(canvas);
+      else host.prepend(canvas);
+    }
+    draw(time, host.clientWidth, host.clientHeight, x, y, quality, reel);
+  }
   else {
     stage.classList.add("flat");
     art.style.backgroundImage = "url(/studio/f" + n + ".webp)";
