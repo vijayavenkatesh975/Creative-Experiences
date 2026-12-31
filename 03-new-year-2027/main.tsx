@@ -1,3 +1,4 @@
+import { Clock, flick, tilt } from "./Gesture";
 import React, { useState as state, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -81,6 +82,8 @@ function App() {
     [goal, G] = state(""),
     [line, R] = state(0),
     [error, E] = state("");
+  const drag = useRef<ReturnType<typeof flick> | null>(null);
+  drag.current ??= flick((step) => I((v) => (v + step + 5) % 5));
   const section = useRef<HTMLElement>(null);
   function go(i: number) {
     if (i < 0 || i > 7) return;
@@ -127,11 +130,9 @@ function App() {
         { opacity: 1, y: 0, scale: 1, duration: 0.65, overwrite: true },
       );
     const timer =
-      n === 1 && !still
-        ? setInterval(() => I((v) => (v + 1) % 5), 4500)
-        : n === 6
-          ? setInterval(() => R((v) => Math.min(3, v + 1)), 2300)
-          : undefined;
+      n === 6
+        ? setInterval(() => R((v) => Math.min(3, v + 1)), 2300)
+        : undefined;
     return () => clearInterval(timer);
   }, [version, share]);
   useEffect(() => {
@@ -156,7 +157,7 @@ function App() {
       target: window,
       type: "wheel,touch",
       tolerance: 45,
-      ignore: "input,textarea,select,nav,.share",
+      ignore: "input,textarea,select,nav,.share,.dial,.photo",
       onChangeY: (_s) => {
         const d = _s.deltaY;
         if (section.current!.scrollHeight > section.current!.clientHeight + 2)
@@ -204,6 +205,7 @@ function App() {
     >
       <div className="sky" />
       <Visual key={version} n={n} active={active} />
+      {n === 0 && <Clock key={version} finish={() => go(1)} />}
       <header>
         <a
           className="brand"
@@ -270,9 +272,12 @@ function App() {
                       <button
                         key={j}
                         className={"photo p" + d}
-                        onClick={() => I((slide + (d || 1) + 5) % 5)}
+                        {...(d
+                          ? { onClick: () => I((slide + d + 5) % 5) }
+                          : drag.current!)}
                       >
                         <img
+                          draggable={false}
                           src={pics[j] || photos[j]}
                           alt=""
                           onError={(e) => {
@@ -284,6 +289,16 @@ function App() {
                       </button>
                     );
                   })}
+                </div>
+                <div className="dots" aria-label="Memories">
+                  {photos.map((_, i) => (
+                    <button
+                      key={i}
+                      title={"Memory " + (i + 1)}
+                      aria-current={i === slide}
+                      onClick={() => I(i)}
+                    />
+                  ))}
                 </div>
                 <label className="btn">
                   <Images /> Add photos
@@ -305,7 +320,7 @@ function App() {
                     }}
                   />
                 </label>
-                <p>Up to five photos · Only on this device</p>
+                <p>Swipe a photo · Add up to five privately</p>
               </>
             )}
             {n === 2 && (
@@ -367,6 +382,11 @@ function App() {
                   {Object.entries(fortunes).map(([x, a], i) => (
                     <button
                       key={x}
+                      onPointerMove={tilt}
+                      onPointerDown={tilt}
+                      onPointerLeave={(e) =>
+                        e.currentTarget.removeAttribute("style")
+                      }
                       aria-pressed={x === card}
                       onClick={() => {
                         K(x);
@@ -375,12 +395,14 @@ function App() {
                         chime();
                       }}
                     >
-                      <i>{"♡✧☼◈✈︎♧"[i]}</i>
+                      <i>{["♡", "✧", "☼", "◈", "✈︎", "♧"][i]}</i>
                       {x}
                     </button>
                   ))}
                 </div>
-                <p aria-live="polite">{card && fortune}</p>
+                <p className="prediction" key={fortune} aria-live="polite">
+                  {card && fortune}
+                </p>
               </>
             )}
             {n === 4 &&
@@ -473,6 +495,7 @@ function App() {
             )}
             {n === 7 ? (
               <>
+                <small className="sparkhint">Tap the sky for fireworks</small>
                 <h2>Happy New Year{name.trim() ? ", " + name : ""}!</h2>
                 <p>
                   {message ||
@@ -513,7 +536,7 @@ function App() {
         </button>
         {!n ? (
           <button className="scroll" onClick={() => go(1)}>
-            Scroll to explore <ChevronDown />
+            Explore the chapters <ChevronDown />
           </button>
         ) : (
           <div>

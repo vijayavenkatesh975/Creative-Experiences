@@ -1,3 +1,4 @@
+import { sparks } from "./sparks";
 import { useEffect, useRef } from "react";
 export const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 export default function Visual({ n, active }: { n: number; active: boolean }) {
@@ -14,6 +15,7 @@ export default function Visual({ n, active }: { n: number; active: boolean }) {
         .catch(() => {});
     const c = ref.current!,
       ctx = c.getContext("2d")!;
+    const fx = still ? null : sparks(ctx, n);
     let id = 0,
       t = 0,
       last = 0;
@@ -46,14 +48,14 @@ export default function Visual({ n, active }: { n: number; active: boolean }) {
           7,
         );
         ctx.fill();
-        if (n === 4 && i < 18) {
+        if (n === 4 && i < 7) {
           ctx.shadowBlur = 16;
           ctx.shadowColor = "#ff9900";
           ctx.fillStyle = "#ffb054";
           ctx.fillRect(x * w, (y * h - ((t * 18) % h) + h) % h, 5 * r, 8 * r);
           ctx.shadowBlur = 0;
         }
-        if (n === 7 || (active && n < 4)) {
+        if (n === 7 || (active && n === 2)) {
           for (let j = 0; j < 4; j++) {
             const u = (t + j * 0.63) % 2.5,
               a = x * 6.28,
@@ -79,9 +81,12 @@ export default function Visual({ n, active }: { n: number; active: boolean }) {
           }
         }
       });
+      fx?.draw(now);
     }
+
     frame(performance.now());
     return () => {
+      fx?.stop();
       live = false;
       cancel?.();
       cancelAnimationFrame(id);
