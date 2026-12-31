@@ -1,0 +1,8 @@
+services:
+  - type: web
+    runtime: static
+    name: 2027-a-new-chapter
+    branch: main
+    rootDir: 03-new-year-2027
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
