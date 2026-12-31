@@ -61,7 +61,9 @@ export function Clock({ finish }: { finish: () => void }) {
     function up(e: PointerEvent) {
       if (done) return;
       label.textContent = "Hold or turn";
-      if (e.type === "pointerup" && performance.now() - start < 250)
+      if (e.type === "pointerup" && performance.now() - start >= 1150)
+        timeline.progress(1);
+      else if (e.type === "pointerup" && performance.now() - start < 350)
         timeline.timeScale(2).play();
       else timeline.timeScale(2).reverse();
     }
@@ -130,7 +132,11 @@ export function flick(change: (d: number) => void) {
       reset(e.currentTarget);
       if (Math.abs(dx) > 34) {
         skip = true;
-        e.currentTarget.addEventListener("click", event=>event.stopPropagation(), {once:true});
+        e.currentTarget.addEventListener(
+          "click",
+          (event) => event.stopPropagation(),
+          { once: true },
+        );
         change(dx < 0 ? 1 : -1);
       }
     },
