@@ -236,4 +236,4 @@ export function paint(canvas, opt) {
   }
 }
 const cube = new Image();
-cube.src = "/f11.webp";
+cube.src = "/assets/thumb/f11.webp";

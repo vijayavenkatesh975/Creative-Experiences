@@ -45,3 +45,7 @@ All commands run from this project directory. Blender 4.3, Python, Pillow, FontT
 ## Browser checks
 
 Use Python Playwright with /usr/bin/chromium. Start `python -m http.server 4288 --directory dist --bind 127.0.0.1`. In another terminal set `export URL=http://127.0.0.1:4288` and run `python qa.py` and `python interactions.py`. WIDTH limits qa.py to one viewport. The current review scripts in production/reports/ are store-review.py, framing.py, scenarios.py, customer.py, recovery.py, playback.py, freshness.py and measure.py after. Run each separately with the local server on port 4288. The older bench.py, review.py and keyframes.py document the previous layout. Preserve baseline files when rerunning tests.
+
+## Responsive media
+
+Run `sh production/cinema/responsive.sh` with FFmpeg and libwebp to regenerate smaller portrait bottles, scene fruits and 96 px thumbnails from the originals. The preload and first bottle must use the same candidate widths and sizes. Verify with `python production/reports/seek.py` against the built site on port 4288. This check also delays the fruit frames when reversing the film.

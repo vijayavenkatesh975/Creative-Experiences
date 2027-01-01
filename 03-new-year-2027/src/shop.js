@@ -259,7 +259,7 @@ export function shop(data, modal, viewer, studio, theme, fruitIndex) {
       d[0] +
       '"><div>' +
       photo(i) +
-      '<img loading="lazy" class="slice" src="/f' +
+      '<img loading="lazy" class="slice" src="/assets/portrait/f' +
       d[7] +
       '.webp" alt=""><span>→</span></div><h3>' +
       d[0] +
@@ -275,7 +275,7 @@ export function shop(data, modal, viewer, studio, theme, fruitIndex) {
     const row = document.createElement("div");
     row.className = "pick";
     row.innerHTML =
-      '<img loading="lazy" alt="" src="/f' +
+      '<img loading="lazy" alt="" src="/assets/thumb/f' +
       d[7] +
       '.webp"><b>' +
       d[0] +

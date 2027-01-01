@@ -236,7 +236,8 @@ export function lab(data, modal, wake, reduced) {
     $("#garnish").replaceChildren(
       ...r.ids.slice(0, 2).map((i, j) => {
         let x = new Image();
-        x.src = "/f" + data[i][7 - j] + ".webp";
+        x.loading = "lazy";
+        x.src = "/assets/portrait/f" + data[i][7 - j] + ".webp";
         x.alt = "";
         return x;
       }),

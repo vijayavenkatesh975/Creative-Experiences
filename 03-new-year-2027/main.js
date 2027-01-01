@@ -128,10 +128,11 @@ function show(i) {
           "%;--a:" +
           a +
           'deg">' +
-          img("f" + n) +
+          img("assets/portrait/f" + n) +
           "</button>",
       )
-      .join("") + img("b" + i, "bottle");
+      .join("") +
+    `<img class="bottle" alt="" fetchpriority="high" src="/b${i}.webp" srcset="/assets/portrait/b${i}.webp 212w, /b${i}.webp 338w" sizes="(max-width: 720px) 145px, 250px">`;
   $("#art").append(layer);
   layer.querySelectorAll("button").forEach((b) => (b.onclick = () => note(i)));
   const bottle = layer.lastChild;
@@ -217,8 +218,12 @@ function select(i) {
 }
 data.forEach((d, i) => {
   for (let [id, html, fn] of [
-    ["dots", img("f" + d[7]) + "<span>" + d[1] + "</span>", () => select(i)],
-    ["choices", img("f" + d[6]), () => mixer.mix(i)],
+    [
+      "dots",
+      img("assets/thumb/f" + d[7]) + "<span>" + d[1] + "</span>",
+      () => select(i),
+    ],
+    ["choices", img("assets/thumb/f" + d[6]), () => mixer.mix(i)],
     ["range", img("b" + i) + d[0], () => select(i)],
   ]) {
     let b = document.createElement("button");
@@ -248,6 +253,7 @@ let playing = false,
   ticks = 0;
 const play = $("#play");
 function pause() {
+  if (!playing) return;
   playing = false;
   play.textContent = "Play film ▷";
 }
@@ -283,7 +289,7 @@ function draw(now) {
     });
     if (t === 1) pause();
     else {
-      play.textContent = "Pause Ⅱ";
+      if (play.textContent !== "Pause Ⅱ") play.textContent = "Pause Ⅱ";
       wake();
     }
   }
@@ -320,7 +326,7 @@ function draw(now) {
   document.body.classList.toggle("past", y > 65);
   $("#progress").style.transform =
     "scaleX(" + y / Math.max(1, document.body.scrollHeight - h) + ")";
-  if (y < story.offsetTop + h && !reduced) {
+  if (y < story.offsetTop && !reduced && level) {
     $("#art").style.translate = px * 22 + "px " + (py * 18 - y * 0.094) + "px";
     $("#burst").style.translate =
       -px * 17 + "px " + (-py * 13 - y * 0.04) + "px";

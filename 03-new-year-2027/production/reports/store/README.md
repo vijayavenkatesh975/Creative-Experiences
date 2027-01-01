@@ -17,14 +17,14 @@ The Citrus Rush film is a hybrid. A Blender Cycles scene splits two mesh halves 
 ## Review guide
 
 - comparison-desktop.jpg and comparison-mobile.jpg show the previous and current home pages in order. home, portrait, detail, case, cart, pour, fresh, custom and collected images show the revised journey.
-- press videos capture Chromium play and pause. interaction videos capture Juice Lab, Studio and dispensing. The recordings were made during development before final contrast, short-screen framing and freshness adjustments. The newer pour and home stills show those changes.
+- press videos capture Chromium play and pause. interaction videos capture Juice Lab, Studio and dispensing. The interaction recordings predate final contrast, short-screen framing and freshness adjustments. The press clips were refreshed during the subsequent performance pass. The newer pour and home stills show those changes.
 - store-review-final.txt logs eight widths and orientations across eight sections. framing.txt checks title width and control bounds after viewport changes. customer-final.txt covers the product and cart journey. scenarios.txt covers migration, ratio constraints, pouring, studio PNG export, dispensing and favourites. The earlier log phrase “pack, favourites” refers to the favourites check. Pack assertions are in customer.py.
 - playback.txt checks direction changes and verifies that the visible canvas has pixels. The source storyboard and browser stills are the visual checks. recovery-final.txt covers context loss, missing and delayed model requests, repeated viewer closes, and refresh during dispensing. The heap figures use forced garbage collection and exclude GPU memory.
 - All browser evidence is from Linux Chromium in a two-core cloud environment. Touch tests and viewport changes use emulation. The interaction suites include software WebGL and reduced motion. No sustained frame rate, physical-device performance, full assistive-technology audit or cross-browser compatibility is inferred.
 
 ## Browser measurements
 
-One cold page per viewport on Chromium with normal motion, the default graphics configuration and CDP network emulation of 40 ms latency, 1,500,000 bytes/s down and 500,000 bytes/s up. The local server serves dist. The before column comes from ../predesign.txt. The latest run is performance.txt. Resource totals use Resource Timing and exclude the HTML document. Event duration is the longest observed browser event in the script, not a field INP score.
+One cold page per viewport on Chromium with normal motion, the default graphics configuration and CDP network emulation of 40 ms latency, 1,500,000 bytes/s down and 500,000 bytes/s up. The local server serves dist. The before column comes from ../predesign.txt. The first storefront run is performance.txt. See the follow-up below for the optimized build. Resource totals use Resource Timing and exclude the HTML document. Event duration is the longest observed browser event in the script, not a field INP score.
 
 | Metric | 390 × 844 before | After | 1366 × 768 before | After |
 |---|---:|---:|---:|---:|
@@ -44,3 +44,16 @@ The ten-close WebGL test rose from 4,191,528 to 4,449,120 JS heap bytes with mos
 Playwright passed product and cart checks at 390, 768 and 1366 CSS pixels, including a saved heart in the drawer, return from 360°, all catalogues, price arithmetic, reload, pack editing, removal and quiz. The same widths passed the studio, vending, recipe migration, interrupted pouring, recovery of volume and favourites scenarios. freshness.txt adds the no-WebGL preview, recipe card download, sweetness, ice, texture, random selection and three distinct slider frames. interactions.txt records comparison transfer, volume conservation, saved recipe restore and deletion, keyboard or touch switching and viewer controls. Layout capture covered 320×568, 360×800, 390×844, 430×932, 768×1024, 844×390, 1366×768 and 1920×1080. Framing checks also included 568×320. Playback tests exercised seek, reverse and pause at phone, tablet and desktop widths. The matrix combines different runs, with targeted reruns as fixes landed. It is not an exhaustive device-by-device validation of every combination.
 
 The clean production build also passed WIDTH=360 python qa.py with normal motion and WebGL disabled. See smoke.txt.
+
+## Responsive media follow-up
+
+The first storefront commit is 302b6db. This follow-up adds responsive bottle selection, small controls and garnish assets, and defers loading the garnish. The intermediate run in tuned.txt exposed duplicate bottle downloads. The final preload uses the same responsive candidates as the visible bottle. The film cancels obsolete network requests, delays lookahead after large seeks and keeps the previous drawing while waiting for the fruit frame during a reverse cut. Cache limits and full-resolution sources are unchanged.
+
+The three-width playback rerun is in replay.txt. The additional seek.txt run on the final build checked the single initial bottle request, a 700 ms artificial delay on fruit frames and a sequence of rapid scroll changes. Browser screenshots prefixed optimized and repeat correspond to the two final timing runs. The same measure.py script and throttling settings were used across cloud sessions. Resource sizes are more directly comparable than timing in this environment.
+
+| Viewport | Resource bytes before → after | LCP ms, two runs | Median interval ms | P95 interval ms |
+|---|---:|---:|---:|---:|
+| 390 × 844 | 781346 → 336992 | 3256 / 2196 | 44.7 / 41.0 | 142.4 / 151.4 |
+| 1366 × 768 | 821164 → 464780 | 2208 / 1676 | 64.2 / 71.2 | 218.7 / 294.8 |
+
+Initial transfer fell by 57% and 43% respectively. One mobile LCP missed 2.5 s. Desktop scroll intervals were higher than in the prior session. These runs do not establish a frame-rate improvement.
