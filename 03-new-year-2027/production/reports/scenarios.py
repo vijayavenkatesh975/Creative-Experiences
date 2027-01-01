@@ -1,10 +1,10 @@
 from playwright.sync_api import sync_playwright
 import os,json,time,pathlib,base64,subprocess
-out=pathlib.Path(__file__).parent
+out=pathlib.Path(__file__).parent/'store'
 url=os.getenv('URL','http://127.0.0.1:4288')
 with sync_playwright() as api:
  b=api.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--enable-unsafe-swiftshader','--disable-gpu'])
- for w,h in [(390,844),(1366,768)]:
+ for w,h in [(390,844),(1366,768),(768,1024)]:
   p=b.new_page(viewport=dict(width=w,height=h),has_touch=w<700)
   errors=[]
   p.on('pageerror',lambda e:errors.append(e.stack))
@@ -67,12 +67,10 @@ with sync_playwright() as api:
     prev=n
    ff.stdin.close();assert ff.wait()==0
   print(w,'studio, download, vending and cancellation passed',errors,flush=True)
-  go('end');p.click('#pack')
-  for j in range(6):p.locator('article .index button').nth(j%5).click()
-  assert p.locator('.pack img').count()==6
+  go('end')
   p.keyboard.press('Escape');p.click('#library');p.click('article button');p.locator('article button').nth(1).click();assert p.evaluate("localStorage['pulp.favourites']")=='[0]'
   p.keyboard.press('Escape')
   if w==390:
    p.set_viewport_size({'width':844,'height':390});p.wait_for_timeout(600);assert p.evaluate('document.documentElement.scrollWidth==innerWidth')
   assert not errors,errors
-  print(w,'pack, favourites passed',flush=True);p.close()
+  print(w,'favourites passed',flush=True);p.close()

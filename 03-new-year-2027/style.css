@@ -131,7 +131,6 @@ h2,
 h3 {
   margin: 0;
 }
-h1,
 #art,
 #press,
 #assembly,
@@ -614,9 +613,6 @@ body:has(dialog[open]) {
     transition: none !important;
   }
 }
-h1 {
-  scale: 1.17 1;
-}
 #intro h2 {
   animation: reveal 0.85s;
 }
@@ -624,9 +620,6 @@ h1 {
   bottom: 10%;
 }
 @media (max-aspect-ratio: 1/1) {
-  h1 {
-    scale: 1.29 1.22;
-  }
   #art .fruit:nth-child(4) {
     left: -42%;
   }

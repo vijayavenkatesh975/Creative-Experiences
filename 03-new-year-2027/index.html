@@ -32,66 +32,118 @@
   </head>
   <body>
     <div id="sky"></div>
-    <div class="drop"></div>
     <header>
-      <a class="logo" href="#home">PULP.</a>
+      <a class="logo" href="#home" aria-label="PULP home">PULP.</a>
       <nav>
-        <a href="#story">Our Process</a><a href="#flavours">Flavours</a
-        ><a href="#lab">Juice Lab</a> <a href="#studio">Bottle Studio</a
-        ><a href="#vend">Vend</a><button id="compare">Compare</button>
+        <a href="#flavours">Our juices</a><a href="#lab">Juice Lab</a
+        ><a href="#studio">Bottle Studio</a><a href="#packs">Build a pack</a>
       </nav>
-      <button id="quiz">Find Your Flavour <span>✳</span></button>
-      <button id="menu" aria-label="Open navigation">☰</button>
+      <div class="utilities">
+        <button id="quiz">Flavour finder <span>✳</span></button>
+        <button id="bag" aria-label="Open demo cart">
+          <svg
+            width="21"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          >
+            <path d="M4 7h16l1 14H3zM8 10V6a4 4 0 0 1 8 0v4" /></svg
+          ><b id="items">0</b>
+        </button>
+        <button id="menu" aria-label="Open navigation"><i></i></button>
+      </div>
     </header>
     <main id="home">
-      <section id="film">
-        <div id="stage">
-          <h1>PULP.</h1>
-          <div id="shadow"></div>
-          <picture id="spray"
+      <section id="hero">
+        <div class="lead">
+          <div class="eyebrow">
+            <i class="spark">✳</i> Freshness in Every Scroll.
+          </div>
+          <h1 aria-live="polite"></h1>
+          <p id="notes"></p>
+          <div class="buttons">
+            <button id="shop" class="solid">
+              Shop this juice <span>→</span></button
+            ><a href="#flavours" class="underline">All flavours ↓</a>
+          </div>
+        </div>
+        <div id="scene">
+          <div class="pool"></div>
+          <picture id="burst"
             ><source
               media="(max-width:640px)"
               srcset="/assets/posters/mist.webp" />
-            <img alt="" src="/assets/posters/spray.webp" fetchpriority="low"
+            <img src="/assets/posters/spray.webp" alt=""
           /></picture>
           <div id="art"></div>
-          <canvas id="drops"></canvas>
-          <div id="press">
-            <img src="/f0.webp" alt="" /><img src="/f1.webp" alt="" /><img
-              src="/f2.webp"
-              alt=""
-            /><img src="/f1.webp" alt="" />
+          <button id="seal" aria-label="Explore ingredients">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <path
+                  id="orbit"
+                  d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"
+                />
+              </defs>
+              <text>
+                <textPath href="#orbit" textLength="275">
+                  PULP. JUICE CO. ✳ PULP. JUICE CO. ✳
+                </textPath>
+              </text>
+              <g stroke="currentColor" stroke-width="3" fill="none">
+                <circle cx="60" cy="60" r="30" />
+                <circle cx="60" cy="60" r="23" />
+                <path d="M60 37v46M37 60h46M44 44l32 32M44 76l32-32" />
+              </g>
+            </svg>
+          </button>
+          <button id="view" aria-label="View bottle in 360 degrees">
+            ↻ 360°
+          </button>
+        </div>
+        <div id="shelf">
+          <div id="dots"></div>
+          <div class="stepper">
+            <button aria-label="Previous flavour">←</button
+            ><small id="count"></small
+            ><button aria-label="Next flavour">→</button>
           </div>
-          <div id="ice">
-            <img src="/f11.webp" alt="" /><img src="/f11.webp" alt="" /><img
-              src="/f11.webp"
-              alt=""
-            />
+        </div>
+      </section>
+      <section id="story">
+        <div class="reel">
+          <div class="screen">
+            <canvas
+              width="440"
+              height="660"
+              aria-label="Orange split, extraction, filling and seal"
+            ></canvas>
           </div>
-          <canvas id="assembly" width="540" height="864"></canvas>
-          <div id="intro">
-            <h2>Freshness in <br />Every Scroll.</h2>
-            <a class="pill" href="#flavours">Explore Flavours <span>↓</span></a>
-          </div>
-          <a id="scroll" href="#story"><i></i>Scroll to explore</a>
-          <div id="selector">
-            <small id="count"></small>
-            <h3></h3>
-            <div class="row">
-              <button aria-label="Previous flavour">←</button>
-              <div id="dots"></div>
-              <button aria-label="Next flavour">→</button>
+          <div class="chapter">
+            <small>THE PRESS / 01</small>
+            <h2>The split.</h2>
+            <div class="timeline"></div>
+            <div class="buttons">
+              <button class="solid" id="play">Play film ▷</button
+              ><a class="underline" href="#flavours">Skip to juices ↓</a>
             </div>
           </div>
-          <div id="caption">
-            <small></small>
-            <h2></h2>
-            <p></p>
-          </div>
-          <button id="view">↻ &nbsp; View in 360°</button>
         </div>
-        <div id="story"></div>
-        <div id="flavours"></div>
+      </section>
+      <section id="flavours" class="paper">
+        <div class="sectionTop">
+          <div>
+            <small>THE COLLECTION / 01 – 05</small>
+            <h2>Pick your pulp.</h2>
+          </div>
+          <div class="buttons">
+            <button id="compare" class="outline">Compare juices</button
+            ><button class="outline" id="library">Ingredients ♡</button>
+          </div>
+        </div>
+        <div id="products"></div>
+        <p class="fine">Demo prices in USD · Choose 250, 330 or 500 ml.</p>
       </section>
       <section id="lab">
         <small>THE PULP. STUDIO</small>
@@ -172,7 +224,7 @@
               </div>
             </div>
             <div id="slice" hidden>
-              <h3>From tree to glass</h3>
+              <h3>From tree to bottle</h3>
               <p>Slide to slice and squeeze the orange.</p>
               <input aria-label="Freshness" type="range" value="0" />
               <p>Whole　 ·　 Sliced　 ·　 Juiced</p>
@@ -187,13 +239,14 @@
               aria-label="Blend preview"
             ></canvas>
             <output id="amount">0 / 330 ml</output
-            ><button id="toStudio">Customize ↗</button
+            ><button id="toStudio">Customize →</button
             ><button id="recipeCard">↓ Recipe card</button>
             <div id="orange" hidden>
-              <img src="/f0.webp" alt="Orange" /><img
-                src="/f1.webp"
-                alt="Slice"
-              />
+              <canvas
+                width="440"
+                height="660"
+                aria-label="Citrus extraction preview"
+              ></canvas>
             </div>
           </div>
         </div>
@@ -258,6 +311,24 @@
           ><button type="reset">Reset</button>
         </form>
       </section>
+      <section class="paper" id="packs">
+        <div class="packBody">
+          <div>
+            <small>PULP. MIXED CASE</small>
+            <h2>Build a pack.</h2>
+            <div id="capacities"></div>
+            <a id="caseStatus" href="#box"></a>
+            <div id="pickList"></div>
+          </div>
+          <div class="package">
+            <div id="box"></div>
+            <strong>PULP.</strong>
+            <p id="packInfo" aria-live="polite"></p>
+            <button class="solid" id="packBuy">Add pack</button
+            ><button id="packReset">Clear</button>
+          </div>
+        </div>
+      </section>
       <section id="vend" class="zone">
         <div class="pitch">
           <small>PULP. / JUICE MACHINE</small>
@@ -267,7 +338,7 @@
             <button id="action" class="pill"></button>
             <button id="cancel">Reset</button>
           </div>
-          <button id="custom">Customize this bottle ↗</button>
+          <button id="custom">Customize this bottle →</button>
         </div>
         <div id="cabinet">
           <picture
@@ -288,8 +359,8 @@
         <h2>Five of a kind.</h2>
         <div id="range"></div>
         <div class="collection">
-          <button id="library">Fruit index ♡</button
-          ><button id="pack">Build a six-pack</button>
+          <button id="finder">Find your flavour ✳</button
+          ><button id="pack">Build your pack</button>
         </div>
         <a class="pill" href="#home">Explore Again <span>↑</span></a>
         <footer>PULP.　 /　 A fictional juice brand</footer>

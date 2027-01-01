@@ -84,12 +84,26 @@ async function create(img, d) {
   scene.traverse((o) => {
     if (!o.isMesh) return;
     o.material.dispose();
-    if (o.name === "Juice")
+    if (o.name === "Juice") {
       o.material = new T.MeshStandardMaterial({
         map: texture,
         roughness: 0.29,
       });
-    else if (o.name === "Cap")
+      // Optical depth falls near the silhouette. Sample the curved surface
+      // in view space so that highlights stay with the light as the UVs turn.
+      o.material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `
+        float rim = pow(1.0 - clamp(dot(normal,normalize(vViewPosition)),0.0,1.0), 2.0);
+        float transmission = smoothstep(-0.9,0.55,normal.x);
+        outgoingLight *= 0.91 + 0.10 * transmission;
+        outgoingLight += rim * (diffuseColor.rgb * vec3(.33,.29,.21) + vec3(.15,.105,.065));
+        #include <opaque_fragment>
+      `,
+        );
+      };
+    } else if (o.name === "Cap")
       lid = o.material = new T.MeshStandardMaterial({ roughness: 0.42 });
     else
       o.material = new T.MeshPhongMaterial({

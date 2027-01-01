@@ -1,0 +1,15 @@
+interaction-1366.webm
+vp9,900,506
+28.083000
+interaction-390.webm
+vp9,390,844
+26.666000
+interaction-768.webm
+vp9,644,860
+30.250000
+press-1366.webm
+vp9,960,540
+13.500000
+press-390.webm
+vp9,390,844
+11.556000

@@ -1,0 +1,9 @@
+390 migration, ratios, pause, resume, reset passed
+390 studio, download, vending and cancellation passed []
+390 pack, favourites passed
+1366 migration, ratios, pause, resume, reset passed
+1366 studio, download, vending and cancellation passed []
+1366 pack, favourites passed
+768 migration, ratios, pause, resume, reset passed
+768 studio, download, vending and cancellation passed []
+768 pack, favourites passed

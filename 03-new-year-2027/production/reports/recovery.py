@@ -11,10 +11,9 @@ with sync_playwright() as a:
   if mode=='missing':p.route('**/press.bin',lambda r:r.abort())
   if mode=='slow':p.add_init_script("""let orig=window.fetch;window.fetch=async function(url,...more){if(String(url).includes('press.bin'))await new Promise(r=>setTimeout(r,1500));return orig.call(window,url,...more)}""")
   p.goto(url)
-  p.click('#intro a')
   for j in range(10):
    p.evaluate("document.querySelectorAll('#dots button')["+str(j%5)+"].click()")
-  assert p.text_content('#selector h3')=='Melon Wave'
+  assert p.get_attribute('#hero','data-flavour')=='4'
   p.click('#view')
   if mode=='normal':
    p.wait_for_selector('article canvas')

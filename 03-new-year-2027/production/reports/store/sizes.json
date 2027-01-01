@@ -1,0 +1,26 @@
+{
+  "public/press": {
+    "files": 186,
+    "bytes": 9571104
+  },
+  "public/press/small": {
+    "files": 186,
+    "bytes": 3859164
+  },
+  "public/assets/models": {
+    "files": 1,
+    "bytes": 94315
+  },
+  "public/assets/posters": {
+    "files": 4,
+    "bytes": 113394
+  },
+  "public": {
+    "files": 21,
+    "bytes": 1948901
+  },
+  "public/flow": {
+    "files": 32,
+    "bytes": 728314
+  }
+}

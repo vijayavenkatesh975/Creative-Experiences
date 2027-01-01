@@ -8,8 +8,7 @@ export function taste(data, modal, select, custom) {
     $("dialog").close();
     fn();
   };
-  let favourites = [],
-    pack = [];
+  let favourites = [];
   try {
     const saved = JSON.parse(localStorage.getItem("pulp.favourites"));
     if (Array.isArray(saved))
@@ -22,6 +21,14 @@ export function taste(data, modal, select, custom) {
     "Black seeds and a pale centre give each slice its starburst.",
     "The crisp red flesh breaks into a delicate, light juice.",
   ];
+  function toggle(i) {
+    favourites = favourites.includes(i)
+      ? favourites.filter((v) => v !== i)
+      : [...favourites, i];
+    try {
+      localStorage.setItem("pulp.favourites", JSON.stringify(favourites));
+    } catch {}
+  }
   function note(i) {
     const d = data[i];
     modal(
@@ -37,19 +44,14 @@ export function taste(data, modal, select, custom) {
         labels[i] +
         "</p><button>" +
         d[0] +
-        " ↗</button><button>" +
+        " →</button><button>" +
         (favourites.includes(i) ? "♥ Saved" : "♡ Favourite") +
         "</button><button>All ingredients</button>",
     );
     buttons((j) => {
       if (!j) return close(() => select(i));
       if (j === 2) return library();
-      favourites = favourites.includes(i)
-        ? favourites.filter((v) => v !== i)
-        : [...favourites, i];
-      try {
-        localStorage.setItem("pulp.favourites", JSON.stringify(favourites));
-      } catch {}
+      toggle(i);
       note(i);
     });
   }
@@ -71,46 +73,7 @@ export function taste(data, modal, select, custom) {
     );
     buttons(note);
   }
-  function six() {
-    modal(
-      '<h3>Make a six-pack</h3><p>Choose a flavour to add it. Tap a packed bottle to take it out.</p><div class="index">' +
-        data
-          .map(
-            (d, i) =>
-              "<button " +
-              (pack.length === 6 ? "disabled" : "") +
-              '><img alt="" src="/f' +
-              d[7] +
-              '.webp">' +
-              d[1] +
-              "</button>",
-          )
-          .join("") +
-        '</div><div class="pack">' +
-        pack
-          .map(
-            (i) =>
-              '<button aria-label="Remove ' +
-              data[i][0] +
-              '"><img src="/b' +
-              i +
-              '.webp" alt=""></button>',
-          )
-          .join("") +
-        "</div><p>" +
-        pack.length +
-        " / 6</p><button>Clear</button>",
-    );
-    buttons((j) => {
-      if (j < 5) {
-        if (pack.length < 6) pack.push(j);
-      } else if (j === pack.length + 5) pack = [];
-      else pack.splice(j - 5, 1);
-      six();
-    });
-  }
   $("#library").onclick = library;
-  $("#pack").onclick = six;
   $("#quiz").onclick = () => {
     modal(
       "<small>01 / 02</small><h3>What are you craving?</h3>" +
@@ -142,5 +105,5 @@ export function taste(data, modal, select, custom) {
       });
     });
   };
-  return note;
+  return { note, toggle, saved: (i) => favourites.includes(i) };
 }

@@ -1,3 +1,4 @@
+import { pressFilm } from "./film";
 import { paint } from "./liquid";
 import { blend, optics } from "./theme";
 const $ = (s) => document.querySelector(s),
@@ -149,7 +150,9 @@ export function lab(data, modal, wake, reduced) {
     hold.textContent = holding
       ? "Pouring…"
       : ml === r.size
-        ? "Glass full ✓"
+        ? r.jar
+          ? "Bottle full ✓"
+          : "Glass full ✓"
         : ml
           ? "Hold to resume"
           : "Hold to pour";
@@ -381,19 +384,10 @@ export function lab(data, modal, wake, reduced) {
     });
   };
   const slider = $("#slice input");
+  const scrubFruit = pressFilm($("#orange"), true);
   function fresh() {
-    let x = slider.value / 50;
-    all("#orange img").forEach((el, i) => {
-      el.style.opacity = Math.max(0, 1 - Math.abs(x - i));
-      el.style.transform = "rotate(" + x * 100 + "deg)";
-    });
-    canvas.style.opacity = Math.max(0, x - 1);
-    paint(canvas, {
-      time: 1,
-      level: Math.max(0, x - 1),
-      colors: ["orange"],
-      base: "#ff9810",
-    });
+    const x = +slider.value / 100;
+    scrubFruit(x <= 0.5 ? x * 0.3 : 0.15 + (x - 0.5) * 1.7);
   }
   slider.oninput = fresh;
   all("#tabs button").forEach(
@@ -405,7 +399,8 @@ export function lab(data, modal, wake, reduced) {
         );
         $("#mix").hidden = $("#amount").hidden = $("#garnish").hidden = !!i;
         $("#orange").hidden = $("#slice").hidden = !i;
-        canvas.style.opacity = 1;
+        canvas.style.visibility = i ? "hidden" : "visible";
+        $("#recipeCard").hidden = $("#toStudio").hidden = !!i;
         if (i) fresh();
         else sync();
       }),

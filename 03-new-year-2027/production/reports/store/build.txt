@@ -1,0 +1,22 @@
+
+> pulp@1.0.0 build
+> vite build
+
+vite v8.4.6 building client environment for production...
+transforming...
+✓ 24 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                       13.29 kB │ gzip:   3.61 kB
+dist/assets/dm-sans-latin-700-normal-Biq6W294.woff2   13.49 kB
+dist/assets/anton-latin-400-normal-BN8C3kLj.woff2     19.64 kB
+dist/assets/index-Dcsi1qeR.css                        39.44 kB │ gzip:  10.89 kB
+dist/assets/index-BOqO3_ru.js                         35.69 kB │ gzip:  14.75 kB
+dist/assets/viewer-CfGaT28B.js                       629.33 kB │ gzip: 157.01 kB
+
+[plugin builtin:vite-reporter]
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 1.73s

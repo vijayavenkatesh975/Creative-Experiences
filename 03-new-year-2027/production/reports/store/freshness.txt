@@ -1,0 +1,3 @@
+390 PASS WebGL fallback, shuffle, sweetness, texture, ice, recipe card, whole, slice and bottle [178798, 236598, 265490]
+768 PASS WebGL fallback, shuffle, sweetness, texture, ice, recipe card, whole, slice and bottle [255578, 264118, 292982]
+1366 PASS WebGL fallback, shuffle, sweetness, texture, ice, recipe card, whole, slice and bottle [255578, 264118, 292982]
