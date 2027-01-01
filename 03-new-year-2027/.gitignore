@@ -1,1 +1,4 @@
 *.blend1
+
+production/blender/cache/
+*.blend[0-9]

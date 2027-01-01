@@ -36,16 +36,16 @@ with sync_playwright() as api:
     c.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[] if kind=='End' else [dict(x=x,y=y)]))
    touch('Start',w/2,h/2);touch('Move',w/2+75,h/2);touch('End',0,0)
   p.mouse.move(w/2,h/2);p.mouse.down();p.mouse.move(w/2+90,h/2,steps=5);p.mouse.up();p.click('article button:nth-last-child(2)');p.keyboard.press('Escape')
-  p.click('#quiz');p.click('article button');p.click('article button');go(10);snap('lab')
+  p.click('#quiz');p.click('article button');p.click('article button');p.click('article button');go(10);snap('lab')
   p.click('#choices button:last-child');assert 'Watermelon' in p.inner_text('#mix h3')
   hold=p.locator('#pour');hold.hover()
   if w<1024:
    r=hold.bounding_box();touch('Start',r['x']+20,r['y']+20);p.wait_for_timeout(450);touch('End',0,0)
   else:
    p.mouse.down();p.wait_for_timeout(450);p.mouse.up()
-  assert '100%' not in p.eval_on_selector('#glass div','e=>e.style.transform')
+  assert not p.inner_text('#amount').startswith('0 ')
   p.click('#reset');p.click('#tabs button:last-child');p.focus('#slice input');p.keyboard.press('End');assert p.input_value('#slice input')=='100'
-  go(12);snap('end');p.click('#range button:nth-child(2)');p.wait_for_timeout(300)
+  p.evaluate('document.querySelector("#end").scrollIntoView({behavior:"instant"})');snap('end');p.click('#range button:nth-child(2)');p.wait_for_timeout(300)
   assert p.text_content('#selector h3')=='Mango Magic'
   print(p.evaluate("""async()=>{let f=[],t=performance.now();for(let i=0;i<60;i++){await new Promise(requestAnimationFrame);scrollTo({top:(5-i*.08)*innerHeight,behavior:'instant'});let n=performance.now();f.push(n-t);t=n}return [performance.memory.usedJSHeapSize,f.sort((a,b)=>a-b)[30],f[56]]}"""),errors,flush=True)
   assert not errors

@@ -2,7 +2,7 @@ from playwright.sync_api import sync_playwright
 import os
 with sync_playwright() as api:
  b=api.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-gpu','--enable-unsafe-swiftshader'])
- for w,h in [(360,800),(1366,768),(390,844),(768,1024),(1920,1080)]:
+ for w,h in [(360,800),(1366,768),(390,844),(768,1024),(1920,1080),(320,568),(430,932)]:
   p=b.new_page(viewport=dict(width=w,height=h),has_touch=w<1024,reduced_motion='reduce')
   p.set_default_timeout(12000)
   errors=[]
@@ -40,5 +40,6 @@ with sync_playwright() as api:
    p.click('#view');p.wait_for_selector('article canvas');p.focus('.magnify input');p.keyboard.press('End')
    p.click('article button:nth-last-child(2)');assert p.input_value('.magnify input')=='1'
   assert not errors,errors
+  assert p.evaluate('document.documentElement.scrollWidth===innerWidth')
   p.close()
  print('Passed all viewport checks')

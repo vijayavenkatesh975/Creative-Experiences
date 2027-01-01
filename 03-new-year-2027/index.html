@@ -3,6 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource/anton/files/anton-latin-400-normal.woff2"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource/dm-sans/files/dm-sans-latin-700-normal.woff2"
+    />
     <title>PULP. — Freshness in Every Scroll.</title>
     <meta property="og:title" content="PULP. — Freshness in Every Scroll." />
     <meta
@@ -18,11 +32,13 @@
   </head>
   <body>
     <div id="sky"></div>
+    <div class="drop"></div>
     <header>
       <a class="logo" href="#home">PULP.</a>
       <nav>
         <a href="#story">Our Process</a><a href="#flavours">Flavours</a
-        ><a href="#lab">Juice Lab</a> <button id="compare">Compare</button>
+        ><a href="#lab">Juice Lab</a> <a href="#studio">Bottle Studio</a
+        ><a href="#vend">Vend</a><button id="compare">Compare</button>
       </nav>
       <button id="quiz">Find Your Flavour <span>✳</span></button>
       <button id="menu" aria-label="Open navigation">☰</button>
@@ -32,13 +48,19 @@
         <div id="stage">
           <h1>PULP.</h1>
           <div id="shadow"></div>
+          <picture id="spray"
+            ><source
+              media="(max-width:640px)"
+              srcset="/assets/posters/mist.webp" />
+            <img alt="" src="/assets/posters/spray.webp" fetchpriority="low"
+          /></picture>
           <div id="art"></div>
           <canvas id="drops"></canvas>
           <div id="press">
             <img src="/f0.webp" alt="" /><img src="/f1.webp" alt="" /><img
               src="/f2.webp"
               alt=""
-            /><img src="/f1.webp" alt="" /><img src="/swirl.webp" alt="" />
+            /><img src="/f1.webp" alt="" />
           </div>
           <div id="ice">
             <img src="/f11.webp" alt="" /><img src="/f11.webp" alt="" /><img
@@ -46,11 +68,7 @@
               alt=""
             />
           </div>
-          <div id="assembly">
-            <div></div>
-            <div class="fill"></div>
-            <img src="/b0.webp" alt="" /><img src="/b0.webp" alt="" />
-          </div>
+          <canvas id="assembly" width="540" height="864"></canvas>
           <div id="intro">
             <h2>Freshness in <br />Every Scroll.</h2>
             <a class="pill" href="#flavours">Explore Flavours <span>↓</span></a>
@@ -88,16 +106,63 @@
               <div id="choices"></div>
               <h3></h3>
               <div id="ratioLabels"></div>
-              <input
-                id="ratio"
-                type="range"
-                min="10"
-                max="90"
-                step="5"
-                value="50"
-                aria-label="First fruit percentage"
-              />
+              <div id="balances">
+                <input
+                  id="ratio"
+                  type="range"
+                  min="10"
+                  max="90"
+                  step="5"
+                  value="50"
+                  aria-label="First fruit percentage"
+                />
+              </div>
               <p id="blend"></p>
+              <label class="check"
+                ><input type="checkbox" id="advanced" /> Three fruits</label
+              >
+              <details>
+                <summary>Fine-tune your recipe</summary>
+                <div class="settings">
+                  <label
+                    >Blend name<input
+                      data-recipe="name"
+                      maxlength="26"
+                      placeholder="My juice"
+                  /></label>
+                  <label
+                    >Size<select data-recipe="size">
+                      <option>250</option>
+                      <option>330</option>
+                      <option>500</option>
+                    </select></label
+                  >
+                  <label
+                    >Texture<select data-recipe="pulp">
+                      <option value="1">Pulpy</option>
+                      <option value="0">Smooth</option>
+                    </select></label
+                  >
+                  <label
+                    >Ice<select data-recipe="ice">
+                      <option value="0">None</option>
+                      <option value="1">Light</option>
+                      <option value="2">Medium</option>
+                      <option value="3">Extra</option>
+                    </select></label
+                  >
+                  <label
+                    >Serve in<select data-recipe="jar">
+                      <option value="0">Glass</option>
+                      <option value="1">Bottle</option>
+                    </select></label
+                  >
+                  <label
+                    >Sweetness<input data-recipe="sweet" type="range"
+                  /></label>
+                </div>
+              </details>
+              <button id="stir">Blend</button>
               <button class="pill" id="pour">Hold to pour</button>
               <button id="reset">Reset</button>
               <div id="tools">
@@ -115,8 +180,15 @@
           </div>
           <div id="result">
             <div id="garnish"></div>
-            <div id="glass"><div></div></div>
-            <output id="amount">0 / 330 ml</output>
+            <canvas
+              id="glass"
+              width="440"
+              height="704"
+              aria-label="Blend preview"
+            ></canvas>
+            <output id="amount">0 / 330 ml</output
+            ><button id="toStudio">Customize ↗</button
+            ><button id="recipeCard">↓ Recipe card</button>
             <div id="orange" hidden>
               <img src="/f0.webp" alt="Orange" /><img
                 src="/f1.webp"
@@ -126,10 +198,99 @@
           </div>
         </div>
       </section>
+      <section class="zone" id="studio">
+        <div class="product">
+          <div id="model"><canvas width="500" height="800"></canvas></div>
+          <p id="hint">Drag to rotate</p>
+        </div>
+        <form class="controls" id="designer">
+          <small>PULP. / EDITIONS</small>
+          <h2>Bottle Studio</h2>
+          <div class="settings">
+            <label>Juice<select id="flavour"></select></label>
+            <label
+              >Size<select id="capacity">
+                <option>250</option>
+                <option selected>330</option>
+                <option>500</option>
+              </select></label
+            >
+            <label class="wide"
+              >Label name<input
+                maxlength="26"
+                id="label"
+                placeholder="Use flavour name"
+            /></label>
+            <label
+              >Type<select id="font">
+                <option>Anton</option>
+                <option>Georgia</option>
+                <option>monospace</option>
+              </select></label
+            >
+            <label
+              >Print<select id="ink">
+                <option value="#fff4d2">Cream</option>
+                <option value="#371707">Cocoa</option>
+                <option value="#fff">White</option>
+              </select></label
+            >
+            <label
+              >Cap<select id="cap">
+                <option value="#fff4d2">Vanilla</option>
+                <option value="#2d180e">Espresso</option>
+                <option value="#388048">Basil</option>
+                <option value="#cc3148">Cherry</option>
+              </select></label
+            >
+            <label
+              >Zoom<input
+                type="range"
+                min="1"
+                max="2"
+                step=".1"
+                value="1"
+                id="scale"
+            /></label>
+          </div>
+          <button type="button" id="productCard">Download card ↓</button>
+          <button type="button" id="spin">Rotate</button
+          ><button type="reset">Reset</button>
+        </form>
+      </section>
+      <section id="vend" class="zone">
+        <div class="pitch">
+          <small>PULP. / JUICE MACHINE</small>
+          <h2 id="picked"></h2>
+          <p id="tasting"></p>
+          <div aria-live="polite">
+            <button id="action" class="pill"></button>
+            <button id="cancel">Reset</button>
+          </div>
+          <button id="custom">Customize this bottle ↗</button>
+        </div>
+        <div id="cabinet">
+          <picture
+            ><source
+              media="(max-width:600px)"
+              srcset="/assets/posters/compact.webp" />
+            <img
+              src="/assets/posters/cabinet.webp"
+              loading="lazy"
+              alt="" /></picture
+          ><strong>PULP.</strong>
+          <div id="slots"></div>
+          <div id="tray"></div>
+        </div>
+      </section>
       <section id="end">
         <small>THE FULL COLLECTION</small>
         <h2>Five of a kind.</h2>
         <div id="range"></div>
+        <div class="collection">
+          <button id="library">Fruit index ♡</button
+          ><button id="pack">Build a six-pack</button>
+        </div>
         <a class="pill" href="#home">Explore Again <span>↑</span></a>
         <footer>PULP.　 /　 A fictional juice brand</footer>
       </section>

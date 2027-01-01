@@ -1,7 +1,20 @@
+import { taste } from "./src/taste";
+import { lab } from "./src/lab";
+import { theme } from "./src/theme";
+import { processFrame } from "./src/film";
+
 import "@fontsource/anton/latin-400.css";
 import "@fontsource/dm-sans/latin-700.css";
 import "./style.css";
-const $ = (s) => document.querySelector(s),
+import "./two.css";
+import { studio } from "./src/studio";
+import { vending } from "./src/vend";
+const cache = new Map();
+const $ = (s) => {
+    if (!/^#[a-zA-Z]+$/.test(s)) return document.querySelector(s);
+    if (!cache.has(s)) cache.set(s, document.querySelector(s));
+    return cache.get(s);
+  },
   all = (s) => [...document.querySelectorAll(s)],
   cl = (x) => Math.min(1, Math.max(0, x)),
   smooth = (x) => cl(x) ** 2 * (3 - 2 * cl(x));
@@ -79,27 +92,15 @@ const dlg = $("dialog"),
   box = $("article");
 function modal(content) {
   box.innerHTML = content;
-  dlg.showModal();
-}
-function note(i) {
-  let d = data[i];
-  modal(
-    img("f" + d[7]) +
-      "<h3>" +
-      d[1] +
-      "</h3><p>" +
-      d[2] +
-      "</p><button>" +
-      d[0] +
-      " ↗</button>",
+  if (!dlg.open) dlg.showModal();
+  dlg.setAttribute(
+    "aria-label",
+    box.querySelector("h3")?.textContent || "PULP.",
   );
-  $("article button").onclick = () => {
-    dlg.close();
-    show(i);
-  };
 }
 function show(i) {
   current = i;
+  wake();
   let d = data[i],
     old = $(".layer:last-child"),
     layer = document.createElement("div");
@@ -165,6 +166,8 @@ function show(i) {
   };
 
   if (old) {
+    for (const stale of all(".layer"))
+      if (stale !== old && stale !== layer) stale.remove();
     old.inert = true;
     old.style.pointerEvents = "none";
     old.animate([{ opacity: 1 }, { opacity: 0 }], {
@@ -201,13 +204,17 @@ function show(i) {
 function select(i) {
   manual = (i + 5) % 5;
   show(manual);
-  if (pos >= 3.5)
+  if (pos >= 3.5 && pos < 8.6) {
+    override = { anchor: pos, index: manual };
+  } else if (pos >= 8.6) {
+    override = null;
     window.scrollTo({ top: (4 + manual) * unit, behavior: "instant" });
+  }
 }
 data.forEach((d, i) => {
   for (let [id, html, fn] of [
     ["dots", "", () => select(i)],
-    ["choices", img("f" + d[6]), () => mix(i)],
+    ["choices", img("f" + d[6]), () => mixer.mix(i)],
     ["range", img("b" + i) + d[0], () => select(i)],
   ]) {
     let b = document.createElement("button");
@@ -221,29 +228,6 @@ data.forEach((d, i) => {
 $(".row>button").onclick = () => select(current - 1);
 $(".row>button:last-child").onclick = () => select(current + 1);
 $("#view").onclick = () => viewer(current);
-$("#quiz").onclick = () => {
-  modal(
-    "<h3>What are you craving?</h3>" +
-      data.map((d) => "<button>" + d[8] + "</button>").join(""),
-  );
-  all("article button").forEach(
-    (b, i) =>
-      (b.onclick = () => {
-        let d = data[i];
-        box.innerHTML =
-          img("b" + i) +
-          "<h3>" +
-          d[0] +
-          "</h3><p>" +
-          d[2] +
-          "</p><button>Explore this flavour</button>";
-        $("article button").onclick = () => {
-          dlg.close();
-          scrollTo(0, (4 + i) * unit);
-        };
-      }),
-  );
-};
 const canvas = $("#drops"),
   ctx = canvas.getContext("2d");
 function size() {
@@ -262,6 +246,7 @@ onpointermove = (e) => {
   if (reduced || e.pointerType !== "mouse") return;
   px = e.clientX / innerWidth - 0.5;
   py = e.clientY / innerHeight - 0.5;
+  if (pos < 9) wake();
   dirty = true;
 };
 all(".pill,#quiz").forEach((b) => {
@@ -283,31 +268,48 @@ function opacity(el, v) {
   el.inert = v < 0.1;
   el.style.visibility = v ? "visible" : "hidden";
 }
-function color(t, k) {
-  let a = data[Math.floor(t)][k],
-    b = data[Math.ceil(t)][k];
-  return (
-    "rgb(" +
-    [0, 2, 4]
-      .map((j) => {
-        let x = parseInt(a.slice(j, j + 2), 16),
-          y = parseInt(b.slice(j, j + 2), 16);
-        return Math.round(x + (y - x) * (t % 1));
-      })
-      .join(",") +
-    ")"
-  );
-}
-show(0);
-const press = all("#press img"),
-  parts = all("#assembly img");
+const tint = theme(data),
+  press = all("#press img"),
+  vessel = $("#assembly");
+let override = null;
 let frame = 0,
-  previousGradient = "";
+  scheduled = false,
+  quality = innerWidth < 700 ? 1 : 2,
+  samples = [];
+function wake() {
+  dirty = true;
+  if (!scheduled && !document.hidden) {
+    scheduled = true;
+    requestAnimationFrame(draw);
+  }
+}
+addEventListener("scroll", wake, { passive: true });
+addEventListener("resize", wake);
+addEventListener("pulp:ready", wake);
+document.addEventListener("visibilitychange", wake);
+show(0);
 function draw(now) {
-  requestAnimationFrame(draw);
+  scheduled = false;
+  if (document.hidden) return;
+  if (frame && now - frame < 200) {
+    samples.push(now - frame);
+    if (samples.length === 20) {
+      const avg = samples.reduce((a, b) => a + b) / 20;
+      quality = avg > 46 ? 0 : avg > 23 ? 1 : 2;
+      document.body.dataset.quality = ["lite", "standard", "high"][quality];
+      samples = [];
+    }
+  }
+  frame = now;
+
   let p = Math.max(0, scrollY / unit),
     changed = Math.abs(p - pos) > 0.00001;
-  if (changed && p >= 3.5) {
+  if (
+    override &&
+    (p < 3.5 || p >= 8.55 || Math.abs(p - override.anchor) > 0.55)
+  )
+    override = null;
+  if (changed && p >= 3.5 && !override) {
     let i = Math.round(Math.min(4, Math.max(0, p - 4)));
     if (i !== current) show(i);
     manual = 0;
@@ -316,40 +318,27 @@ function draw(now) {
   pos = p;
   let target =
     p < 3.5 ? manual * (1 - smooth(p)) : Math.min(4, Math.max(0, p - 4));
-  if (p > 9) target = 4 - 2 * smooth(p - 9);
-  if (Math.abs(target - tone) > 0.001) {
-    tone += (target - tone) * (reduced ? 1 : 0.15);
-    dirty = true;
-  }
+  if (override) target = override.index;
+  let moving = Math.abs(target - tone) > 0.005;
+  tone = moving && !reduced ? tone + (target - tone) * 0.24 : target;
+  if (moving && !reduced) wake();
   if (dirty || changed) {
-    let a = color(tone, 3),
-      b = color(tone, 4),
-      c = color(tone, 5),
-      end = smooth(p - 10);
-    const key = [a, b, c, Math.round(end * 100)].join();
-    if (key !== previousGradient) {
-      previousGradient = key;
-      $("#sky").style.background =
-        "radial-gradient(ellipse at 90% 75%,rgba(141,207,48," +
-        end +
-        "),transparent 60%),radial-gradient(ellipse at " +
-        (48 + 15 * Math.sin(tone)) +
-        "% " +
-        (40 + tone * 6) +
-        "%," +
-        a +
-        "," +
-        b +
-        " 60%," +
-        c +
-        " 115%)";
-    }
+    const end = smooth((scrollY - $("#end").offsetTop + unit) / unit),
+      percent = Math.round((tone % 1) * 100);
+    if (p < 9.65)
+      tint([Math.floor(tone), Math.ceil(tone)], [100 - percent, percent]);
+    else sectionTheme();
     $("#progress").style.transform =
       "scaleX(" + scrollY / (document.body.scrollHeight - innerHeight) + ")";
+    $("#range").style.transform = "scale(" + (1 + 0.18 * (1 - end)) + ")";
+    if (p > 10.01) {
+      dirty = false;
+      return;
+    }
     let hero = 1 - smooth(p * 1.6),
       fl = smooth((p - 3.45) * 2),
       macro = smooth((p - 8) * 1.3),
-      local = p - 4 - current;
+      local = override ? 0 : p - 4 - current;
     opacity($("#intro"), hero);
     opacity($("#scroll"), hero);
     opacity($("#selector"), hero + fl - macro);
@@ -381,7 +370,7 @@ function draw(now) {
         "deg)";
     });
     let cut = smooth((p - 0.97) * 1.6),
-      juice = smooth((p - 1.55) * 1.5),
+      juice = smooth((p - 1.48) * 3),
       fill = smooth((p - 2.62) * 1.38);
     opacity(press[0], smooth(p * 1.6) - cut);
     press[0].style.transform =
@@ -396,42 +385,50 @@ function draw(now) {
         "%) rotate(" +
         ((j - 1) * 92 * cut + juice * 270) +
         "deg) scale(" +
-        (1.3 - juice) +
+        (1.3 + 2.3 * juice) +
         ")";
     });
-    if (p > 1.55 && p < 3.45 && !reduced) {
-      const path = "/flow/" + (Math.floor((p - 1.55) * 30) % 32) + ".webp";
-      if (press[4].getAttribute("src") !== path) press[4].src = path;
+    const spray = $("#spray");
+    opacity(spray, hero + fl - macro);
+    spray.style.transform =
+      "translate(" +
+      px * 28 +
+      "px," +
+      py * 24 +
+      "px) rotate(" +
+      (-8 + current * 3) +
+      "deg) scale(" +
+      (1 + Math.sin(p * 4) * 0.12) +
+      ")";
+    spray.style.filter =
+      "hue-rotate(" + [0, 15, -48, 62, -28][current] + "deg)";
+
+    processFrame(vessel, p);
+    opacity(vessel, smooth((p - 1.28) * 2.8) - fl);
+    if (quality === 0 && vessel.width !== 340) {
+      vessel.width = 340;
+      vessel.height = 544;
+      processFrame(vessel, p);
     }
-    opacity(press[4], juice - fill);
-    press[4].style.transform =
-      "translateY(" + fill * 60 + "%) scale(" + (2.65 - 2 * fill) + ")";
-    opacity($("#assembly"), smooth((p - 2.36) * 3) - fl);
+    vessel.style.transform =
+      "scale(" + (1.12 - 0.12 * smooth((p - 2.25) / 0.45)) + ")";
     opacity($("#ice"), macro);
     $("#ice").style.transform =
       "rotate(" + (1 - macro) * 90 + "deg) scale(" + (2 - macro) + ")";
-    $(".fill").style.clipPath =
-      "inset(" + Math.max(9, 100 - 100 * fill) + "% 0 0)";
-    parts[0].style.clipPath =
-      "inset(9% " + (1 - smooth((p - 3.1) * 2.6)) * 100 + "% 0 0)";
-    parts[1].style.transform =
-      "translateY(" +
-      -48 * (1 - smooth((p - 3.2) * 3)) +
-      "%) rotateY(" +
-      (1 - smooth((p - 3.2) * 3)) * 540 +
-      "deg)";
     let cap = $("#caption"),
       d = data[current],
       copy =
-        p < 1.55
+        p < 1.34
           ? ["01 / THE FRUIT", "Take a slice.", ""]
-          : p < 2.5
-            ? ["02 / THE PRESS", "Into the swirl.", ""]
-            : p < 3.6
-              ? ["03 / THE BOTTLE", "Fill it up.", ""]
-              : p < 8.55
-                ? [d[1].toUpperCase(), d[0], d[2]]
-                : ["UP CLOSE", "Ice cold.", ""];
+          : p < 1.8
+            ? ["02 / INSIDE", "Down to the pulp.", ""]
+            : p < 2.5
+              ? ["02 / THE PRESS", "The perfect blend.", ""]
+              : p < 3.6
+                ? ["03 / THE BOTTLE", "Fill it up.", ""]
+                : p < 8.55
+                  ? [d[1].toUpperCase(), d[0], d[2]]
+                  : ["UP CLOSE", "Ice cold.", ""];
     if (cap.children[1].textContent !== copy[1]) {
       [...cap.children].forEach((el, j) => (el.textContent = copy[j]));
       if (!reduced)
@@ -441,20 +438,20 @@ function draw(now) {
         );
     }
     opacity(cap, 1 - hero);
-    $("#range").style.transform = "scale(" + (1 + 0.4 * (1 - end)) + ")";
+
     dirty = false;
   }
   if (
     dlg.open ||
     p > 9.9 ||
     (!changed && reduced && last === tone) ||
-    now - frame < 40
+    document.hidden
   )
     return;
-  frame = now;
+
   last = tone;
   ctx.clearRect(0, 0, innerWidth, unit);
-  for (let i = 1; i < (small ? 30 : 65); i++) {
+  for (let i = 1; i < (quality === 0 ? 14 : small ? 30 : 55); i++) {
     let t = reduced ? 0 : now / 1700,
       a = i * 9.26 + p * 0.37,
       r = (0.18 + ((i * 0.713) % 1) * 0.36) * (1 + 0.38 * Math.sin(p * 4)),
@@ -465,7 +462,7 @@ function draw(now) {
       w = 1 + (i % 6);
     let g = ctx.createRadialGradient(x - w * 0.34, y - w * 0.45, 0, x, y, w);
     g.addColorStop(0, "#ffffffe0");
-    g.addColorStop(0.38, "#ffffff22");
+    g.addColorStop(0.38, "#" + data[current][3] + "77");
     g.addColorStop(0.78, "#80300027");
     g.addColorStop(1, "#ffffff80");
     ctx.fillStyle = g;
@@ -474,142 +471,42 @@ function draw(now) {
     ctx.fill();
   }
 }
-requestAnimationFrame(draw);
-let selected = [0, 1],
-  level = 0,
-  holding = false,
-  start;
-const liquid = $("#glass div");
-const ratio = $("#ratio");
-function balance() {
-  let [a, b] = selected.map((i) => data[i]),
-    r = Number(ratio.value);
-  $("#ratioLabels").innerHTML =
-    "<span>" +
-    a[1] +
-    " " +
-    r +
-    "%</span><span>" +
-    b[1] +
-    " " +
-    (100 - r) +
-    "%</span>";
-  ratio.setAttribute("aria-valuetext", $("#ratioLabels").innerText);
-  const x = "#" + a[4],
-    y = "#" + b[4],
-    color = "color-mix(in oklab," + x + " " + r + "%, " + y + ")";
-  ratio.style.background = "linear-gradient(90deg," + x + "," + y + ")";
-  $("#result").style.setProperty("--juice", color);
-  $("#glass").style.setProperty(
-    "--blend",
-    "linear-gradient(150deg," + x + " -35%," + color + " 45%," + y + " 135%)",
-  );
-  $("#blend").textContent =
-    r === 50
-      ? a[8] + " meets " + b[8].toLowerCase() + "."
-      : (r > 50 ? a : b)[8] +
-        " with a hint of " +
-        (r > 50 ? b : a)[1].toLowerCase() +
-        ".";
-}
-ratio.oninput = balance;
-function mix(i) {
-  if (i !== undefined && !selected.includes(i)) selected = [selected[1], i];
-  else if (i !== undefined) selected.reverse();
-  let [a, b] = selected.map((i) => data[i]);
-  all("#choices button").forEach((b, j) =>
-    b.setAttribute("aria-pressed", selected.includes(j)),
-  );
-  $("#mix h3").textContent = a[1] + " × " + b[1];
-  $("#garnish").innerHTML = img("f" + a[7]) + img("f" + b[6]);
-  balance();
-  if (!reduced)
-    liquid.animate(
-      [{ backgroundPosition: "0% 0%" }, { backgroundPosition: "90% 100%" }],
-      700,
-    );
-  paintLevel();
-}
-function paintLevel() {
-  $("#amount").textContent = Math.round(level * 330) + " / 330 ml";
-  liquid.style.transform = "translateY(" + (100 - level * 98) + "%)";
-  $("#pour").textContent = level === 1 ? "Glass full ✓" : "Hold to pour";
-}
-function pour(now) {
-  if (!holding) return;
-  level = Math.min(1, level + (now - start) / 2100);
-  start = now;
-  paintLevel();
-  if (level === 1) stopPour();
-  else requestAnimationFrame(pour);
-}
-function begin() {
-  if (holding || level === 1) return;
-  holding = true;
-  start = performance.now();
-  $("#glass").classList.add("flow");
-  requestAnimationFrame(pour);
-}
-function stopPour() {
-  holding = false;
-  $("#glass").classList.remove("flow");
-}
-function reset() {
-  stopPour();
-  level = 0;
-  paintLevel();
-}
-let hold = $("#pour");
-hold.onpointerdown = (e) => {
-  hold.setPointerCapture(e.pointerId);
-  begin();
-};
-hold.onlostpointercapture =
-  hold.onpointercancel =
-  hold.onpointerup =
-  hold.onblur =
-  window.onblur =
-    stopPour;
-hold.onkeydown = (e) => {
-  if ([" ", "Enter"].includes(e.key)) {
-    e.preventDefault();
-    begin();
-  }
-};
-hold.onkeyup = stopPour;
-$("#reset").onclick = reset;
-mix();
-let slider = $("#slice input");
-slider.oninput = () => {
-  let x = slider.value / 50;
-  all("#orange img").forEach((el, i) => {
-    el.style.opacity = cl(1 - Math.abs(x - i));
-    el.style.transform =
-      "rotate(" + x * 100 + "deg) scale(" + (1 - cl(x - 1)) + ")";
-  });
-  $("#glass").style.opacity = cl(x - 1);
-  liquid.style.transform = "translateY(" + (100 - 96 * cl(x - 1)) + "%)";
-};
-all("#tabs button").forEach(
-  (b, i) =>
-    (b.onclick = () => {
-      all("#tabs button").forEach((el) =>
-        el.classList.toggle("active", el === b),
-      );
-      $("#mix").hidden = !!i;
-      $("#amount").hidden = $("#garnish").hidden = !!i;
-      stopPour();
-      $("#orange").hidden = $("#slice").hidden = !i;
-      if (i) {
-        $("#glass").style.setProperty("--blend", "#ff8c00");
-        slider.oninput();
-      } else {
-        $("#glass").style.opacity = 1;
-        mix();
-      }
-    }),
+wake();
+const mixer = lab(data, modal, wake, reduced);
+const designer = studio(data, mixer, wake, graphics),
+  vend = vending(data, designer, wake, reduced);
+const note = taste(
+  data,
+  modal,
+  (i) => {
+    manual = i;
+    show(i);
+    window.scrollTo({ top: (4 + i) * unit, behavior: "instant" });
+  },
+  designer.select,
 );
-$("#tabs button").click();
+$("#toStudio").onclick = () => designer.select(5);
+function sectionTheme() {
+  let r = mixer.get(),
+    y = scrollY + innerHeight * 0.47,
+    i =
+      y >= $("#vend").offsetTop
+        ? vend()
+        : y >= $("#studio").offsetTop
+          ? designer.get()
+          : 5;
+  if (i === null) i = current;
+  if (i === 5) tint(r.ids, r.weights);
+  else tint([i], [100]);
+}
+let supported;
+export function graphics() {
+  if (supported !== undefined) return supported;
+  const test = document.createElement("canvas").getContext("webgl2");
+  supported = Boolean(test);
+  test?.getExtension("WEBGL_lose_context")?.loseContext();
+  return supported;
+}
 async function viewer(i) {
   let d = data[i];
   modal(
@@ -654,7 +551,7 @@ async function viewer(i) {
       }),
   );
   try {
-    if (!document.createElement("canvas").getContext("webgl2")) throw Error();
+    if (!graphics()) throw Error();
     let render = await (await import("./viewer.js")).load(el, d);
     if (!dlg.open || !el.isConnected) {
       render.close();
@@ -674,83 +571,9 @@ async function viewer(i) {
       (el.style.transform = "rotate(" + Math.sin(angle) * 24 + "deg)");
   }
 }
-$("#shuffle").onclick = () => {
-  let a = Math.floor(Math.random() * 5);
-  selected = [a, (a + 1 + Math.floor(Math.random() * 4)) % 5];
-  ratio.value = 20 + Math.floor(Math.random() * 13) * 5;
-  mix();
-};
-let recipes = [];
-try {
-  recipes = JSON.parse(localStorage.getItem("pulp.blends") || "[]").filter(
-    ([a, b, r]) => data[a] && data[b] && r >= 10 && r <= 90,
-  );
-} catch {
-  recipes = [];
-}
-function storeBlends() {
-  try {
-    localStorage.setItem("pulp.blends", JSON.stringify(recipes));
-    return true;
-  } catch {
-    return false;
-  }
-}
-$("#save").onclick = () => {
-  const recipe = [...selected, +ratio.value];
-  recipes = [recipe, ...recipes.filter((r) => r.join() !== recipe.join())];
-  $("#save").textContent = storeBlends() ? "✓ Saved" : "✓ This session";
-  clearTimeout(feedback);
-  feedback = setTimeout(() => ($("#save").textContent = "♡ Save blend"), 1800);
-};
-let feedback;
-$("#saved").onclick = () => {
-  modal(
-    "<h3>My blends</h3>" +
-      (recipes.length
-        ? recipes
-            .map(
-              ([a, b, r], j) =>
-                '<div class="recipe"><button data-load="' +
-                j +
-                '">' +
-                img("f" + data[a][6]) +
-                data[a][1] +
-                " " +
-                r +
-                "% · " +
-                data[b][1] +
-                " " +
-                (100 - r) +
-                '%</button><button aria-label="Remove blend" data-remove="' +
-                j +
-                '">×</button></div>',
-            )
-            .join("")
-        : "<p>Save a blend to bring it back here.</p>"),
-  );
-  all("[data-load]").forEach(
-    (el) =>
-      (el.onclick = () => {
-        const [a, b, r] = recipes[el.dataset.load];
-        selected = [a, b];
-        ratio.value = r;
-        mix();
-        dlg.close();
-      }),
-  );
-  all("[data-remove]").forEach(
-    (el) =>
-      (el.onclick = () => {
-        recipes.splice(+el.dataset.remove, 1);
-        storeBlends();
-        $("#saved").click();
-      }),
-  );
-};
 $("#menu").onclick = () => {
   modal(
-    '<h3>Explore PULP.</h3><div class="links"><a href="#story">Our Process</a><a href="#flavours">Flavours</a><a href="#lab">Juice Lab</a><a href="#end">Collection</a><button>Compare flavours</button></div>',
+    '<h3>Explore PULP.</h3><div class="links"><a href="#story">Our Process</a><a href="#flavours">Flavours</a><a href="#lab">Juice Lab</a><a href="#studio">Bottle Studio</a><a href="#vend">Vending machine</a><a href="#end">Collection</a><button>Compare flavours</button></div>',
   );
   all(".links a").forEach((el) => (el.onclick = () => dlg.close()));
   $(".links button").onclick = () => $("#compare").click();
@@ -787,7 +610,9 @@ $("#compare").onclick = () => {
                     "</option>",
                 )
                 .join("") +
-              "</select>" +
+              "</select><p>" +
+              data[i][2] +
+              "</p>" +
               ["Sweetness", "Tang", "Body"]
                 .map(
                   (label, k) =>
@@ -801,7 +626,14 @@ $("#compare").onclick = () => {
               "</div>",
           )
           .join("") +
-        "</div><button>Mix these fruits ↗</button>",
+        '</div><button>Mix these fruits ↗</button><div class="pairActions"><button>Customize left</button><button>Customize right</button></div>',
+    );
+    all(".pairActions button").forEach(
+      (el, i) =>
+        (el.onclick = () => {
+          dlg.close();
+          designer.select(pair[i]);
+        }),
     );
     all(".duo select").forEach(
       (el, j) =>
@@ -814,9 +646,7 @@ $("#compare").onclick = () => {
     );
     $("article button").onclick = () => {
       dlg.close();
-      selected = pair.slice();
-      ratio.value = 50;
-      $("#tabs button").click();
+      mixer.pair(pair.slice());
       $("#lab").scrollIntoView();
     };
   }

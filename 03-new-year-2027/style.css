@@ -156,8 +156,6 @@ h1 {
 }
 #art img,
 #press img,
-#assembly img,
-#assembly div,
 .fruit,
 .layer,
 #drops {
@@ -204,24 +202,6 @@ h1 {
 #press,
 #assembly {
   pointer-events: none;
-}
-#assembly div,
-#assembly img:first-of-type {
-  mask: url(/b0.webp) center/contain no-repeat;
-}
-#assembly div {
-  background: linear-gradient(
-    90deg,
-    #fff8,
-    #fff1 18%,
-    #fff5 23%,
-    #fff1 48%,
-    #fff7 92%,
-    #fff2
-  );
-}
-#assembly img + img {
-  clip-path: inset(0 0 91%);
 }
 #intro,
 #selector,
@@ -293,7 +273,7 @@ h3 {
   gap: 14px;
 }
 .row > button,
-form button {
+dialog form button {
   border: 1px solid #fff9;
   border-radius: 50%;
   width: 46px;
@@ -389,22 +369,6 @@ p {
   background: linear-gradient(90deg, #fff4, #fff1, #fff6);
   overflow: hidden;
 }
-#glass div {
-  position: absolute;
-  inset: 0;
-  background: var(--blend);
-  transform: translateY(100%);
-  border-top: 5px solid #fffb;
-}
-#glass.flow:after {
-  position: absolute;
-  content: "";
-  top: 0;
-  bottom: 0;
-  left: 45%;
-  width: 10%;
-  background: var(--blend);
-}
 #result {
   position: relative;
 }
@@ -452,7 +416,7 @@ dialog {
 dialog::backdrop {
   background: #35100280;
 }
-form {
+dialog form {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -744,19 +708,6 @@ footer {
 }
 #stage:has(#view:not([inert])) #selector {
   bottom: 5%;
-}
-#glass div {
-  background-size: 130% 130%;
-}
-#assembly .fill {
-  background: linear-gradient(
-    90deg,
-    #c75404,
-    #ffa51b 24%,
-    #ff8913 60%,
-    #cb4d03
-  );
-  mask: url(/b0.webp) center/contain no-repeat;
 }
 @media (max-aspect-ratio: 1/1) {
   #stage:has(#view:not([inert])) #selector {
@@ -1081,11 +1032,24 @@ meter::-webkit-meter-optimum-value {
     width: 138px;
   }
 }
-#tabs button:not(.active) { color: var(--ink); }
-@media(min-aspect-ratio: 1/1) and (max-height: 850px) {
-  #lab { padding-top: 13svh; }
-  #lab > h2 { font-size: 11svh; margin: 1.5vh 0 3vh; }
+#tabs button:not(.active) {
+  color: var(--ink);
 }
-#menu:focus-visible, button:focus-visible,a:focus-visible,.bottle:focus-visible,input:focus-visible {
- outline:3px solid var(--ink); outline-offset:3px;box-shadow:0 0 0 6px #fff9;
+@media (min-aspect-ratio: 1/1) and (max-height: 850px) {
+  #lab {
+    padding-top: 13svh;
+  }
+  #lab > h2 {
+    font-size: 11svh;
+    margin: 1.5vh 0 3vh;
+  }
+}
+#menu:focus-visible,
+button:focus-visible,
+a:focus-visible,
+.bottle:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px #fff9;
 }
