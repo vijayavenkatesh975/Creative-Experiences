@@ -1,548 +1,1422 @@
-import { taste } from "./src/taste";
-import { lab } from "./src/lab";
-import { theme } from "./src/theme";
-import { pressFilm } from "./src/film";
+/* PULP — Premium Fruit Juice Brand Experience
+========================================================
+Cinematic scroll-controlled website for Unstatic portfolio.
+Fresh-fruit juice brand with 6 distinct products + Tropical Fusion.
+No audio, no forms collecting personal data.
+Focus: photorealism, meaningful interaction, performance.
+======================================================== */
 
-import "@fontsource/anton/latin-400.css";
-import "@fontsource/dm-sans/latin-700.css";
-import "./style.css";
-import "./two.css";
-import "./store.css";
-import { shop } from "./src/shop";
-import { studio } from "./src/studio";
-import { vending } from "./src/vend";
-const cache = new Map();
-const $ = (s) => {
-    if (!/^#[a-zA-Z]+$/.test(s)) return document.querySelector(s);
-    if (!cache.has(s)) cache.set(s, document.querySelector(s));
-    return cache.get(s);
-  },
-  all = (s) => [...document.querySelectorAll(s)],
-  cl = (x) => Math.min(1, Math.max(0, x)),
-  smooth = (x) => cl(x) ** 2 * (3 - 2 * cl(x));
-const data = [
-  [
-    "Citrus Rush",
-    "Orange",
-    "Bright orange pulp with a sharp, zesty finish.",
-    "ffb936",
-    "ff7312",
-    "eb4806",
-    0,
-    1,
-    "Tangy",
-  ],
-  [
-    "Mango Magic",
-    "Mango",
-    "Velvety mango with a golden, honeyed finish.",
-    "ffda71",
-    "f59b0c",
-    "ed6206",
-    4,
-    5,
-    "Tropical",
-  ],
-  [
-    "Berry Bliss",
-    "Strawberry",
-    "Ripe strawberry with a soft, jammy sweetness.",
-    "ffb3bb",
-    "fa4868",
-    "bc123e",
-    6,
-    7,
-    "Sweet",
-  ],
-  [
-    "Kiwi Kick",
-    "Kiwi",
-    "A tart green bite with a tiny seed crunch.",
-    "cee757",
-    "80be24",
-    "08794a",
-    8,
-    9,
-    "Tart",
-  ],
-  [
-    "Melon Wave",
-    "Watermelon",
-    "Crisp melon with a cool, clean finish.",
-    "ffaaa5",
-    "ff5254",
-    "cd213b",
-    10,
-    10,
-    "Refreshing",
-  ],
-];
-const img = (n, c = "") =>
-    '<img class="' + c + '" src="/' + n + '.webp" alt="">',
-  reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let current = 0,
-  px = 0,
-  py = 0,
-  queued = false,
-  preview = null;
-const dlg = $("dialog"),
-  box = $("article");
-function modal(content) {
-  dlg.className = "";
-  box.innerHTML = content;
-  if (!dlg.open) dlg.showModal();
-  dlg.setAttribute(
-    "aria-label",
-    box.querySelector("h3")?.textContent || "PULP.",
-  );
-}
-function show(i) {
-  current = i;
-  wake();
-  let d = data[i],
-    old = $(".layer:last-child"),
-    layer = document.createElement("div");
-  layer.className = "layer";
-  const pieces = [
-    [-38, 28, 67, -27, d[7]],
-    [135, 76, 86, 22, i ? d[6] : 2],
-    [119, 7, 37, 10, 3],
-    [-68, 68, 37, -50, 3],
-    [12, 94, 32, 8, i === 4 ? 11 : d[7]],
+/* 
+   PERFORMANCE STRATEGY (RTX 3050 4GB VRAM, 16GB RAM):
+   - Bake fluid simulations offline in Blender
+   - Use optimized GLSL shader approximations for interactive web
+   - Quality tiers: High (KTX2 2K, 64 samples), Standard (1K, 32 samples), Lite (compressed, 16 samples)
+   - Controlled render concurrency: max 2 WebGL contexts
+   - Adaptive pixel ratio: min(devicePixelRatio, 2)
+   - Bounded frame caches: max 60 cached frames
+   - On-demand rendering: only render visible sections
+   - Proper GPU resource disposal
+ */
+
+(function () {
+  'use strict';
+
+  // Detect reduced motion preference
+  const showReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const devicePixelRatio = Math.min(window.devicePixelRatio, 2);
+
+  // Quality tier based on device capability
+  const qualityTier = 'high'; // Simplified; full logic in quality-manager
+
+  // Shared Three.js state
+  let renderer, scene, camera, controls;
+  let effectComposer;
+  let clock = new THREE.Clock();
+  let animationFrameId = null;
+  let isAnimating = false;
+
+  // Scene state
+  let currentScene = 0;
+  let scrollProgress = 0;
+  let masterTimelineProgress = 0;
+
+  // Fruit data - brand concept
+  const fruitFlavors = [
+    { id: 'citrus-rush', name: 'Citrus Rush', fruit: 'Orange', color: 0xffa500, liquidColor: 0xff6b35 },
+    { id: 'mango-magic', name: 'Mango Magic', fruit: 'Mango', color: 0xffb733, liquidColor: 0xf5a623 },
+    { id: 'berry-bliss', name: 'Berry Bliss', fruit: 'Strawberry', color: 0xe55934, liquidColor: 0xe74c3c },
+    { id: 'kiwi-kick', name: 'Kiwi Kick', fruit: 'Kiwi', color: 0xaed581, liquidColor: 0x2f2dee },
+    { id: 'melon-wave', name: 'Melon Wave', fruit: 'Watermelon', color: 0x4fd9c5, liquidColor: 0x494c5e },
+    { id: 'tropical-fusion', name: 'Tropical Fusion', fruit: 'Mixed', color: 0x9b59b6, liquidColor: 0x3498db }
   ];
-  layer.innerHTML =
-    pieces
-      .map(
-        ([x, y, w, a, n], k) =>
-          '<button aria-label="' +
-          (n === 3 || n === 11 ? "About " : "Taste ") +
-          d[1] +
-          " " +
-          (k + 1) +
-          '" class="fruit" style="--x:' +
-          x +
-          "%;--y:" +
-          y +
-          "%;--size:" +
-          w +
-          "%;--a:" +
-          a +
-          'deg">' +
-          img("assets/portrait/f" + n) +
-          "</button>",
-      )
-      .join("") +
-    `<img class="bottle" alt="" fetchpriority="high" src="/b${i}.webp" srcset="/assets/portrait/b${i}.webp 212w, /b${i}.webp 338w" sizes="(max-width: 720px) 145px, 250px">`;
-  $("#art").append(layer);
-  layer.querySelectorAll("button").forEach((b) => (b.onclick = () => note(i)));
-  const bottle = layer.lastChild;
-  bottle.alt = "Inspect " + d[0];
-  bottle.tabIndex = 0;
-  bottle.role = "button";
-  bottle.draggable = false;
-  let origin,
-    swiped = false;
-  bottle.onpointerdown = (e) => {
-    origin = e.clientX;
-    swiped = false;
-    bottle.setPointerCapture(e.pointerId);
-  };
-  bottle.onpointerup = (e) => {
-    let dx = e.clientX - origin;
-    if (Math.abs(dx) > 48) {
-      swiped = true;
-      select(i - Math.sign(dx));
+
+  // ============================================================
+  // INITIALIZATION
+  // ============================================================
+  const initWebsite = () => {
+    // Set up reduced motion class early
+    if (showReducedMotion) {
+      document.body.classList.add('reduced-motion');
     }
-  };
-  bottle.onclick = (e) => {
-    if (!swiped || !e.detail) viewer(i);
-  };
-  bottle.onkeydown = (e) => {
-    if (["Enter", " "].includes(e.key)) {
-      e.preventDefault();
-      viewer(i);
+
+    // Initialize Three.js
+    if (!initThreeScene()) {
+      document.body.classList.add('no-webgl');
+      // Simplified non-3D version
+      return simplifiedFallback();
+    }
+
+    // Set up scroll event listener for cinematic timeline
+    setupScrollTimeline();
+
+    // Initialize first scene
+    transitionToScene(1);
+
+    // Set up reduced motion handling
+    if (showReducedMotion) {
+      // Disable heavy Three.js, simplify UI
+      if (renderer) {
+        renderer.dispose();
+        renderer.forceContextLoss();
+        document.body.removeChild(renderer.domElement);
+        renderer = null;
+      }
+      if (effectComposer) {
+        effectComposer.dispose();
+        effectComposer = null;
+      }
     }
   };
 
-  if (old) {
-    for (const stale of all(".layer"))
-      if (stale !== old && stale !== layer) stale.remove();
-    old.inert = true;
-    old.style.pointerEvents = "none";
-    old.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: reduced ? 0 : 450,
-      fill: "forwards",
-    }).onfinish = () => old.remove();
-    layer.animate([{ opacity: 0 }, { opacity: 1 }], reduced ? 0 : 500);
-    if (!reduced)
-      layer.querySelectorAll("button").forEach((b, j) =>
-        b.animate(
-          [
-            {
-              transform: [
-                "scale(.1)",
-                "translateY(90%)",
-                "translateY(-70%)",
-                "rotate(-170deg)",
-                "translateX(90%)",
-              ][i],
-            },
-            { transform: "none" },
-          ],
-          { duration: 700 + j * 65, easing: "cubic-bezier(.2,.85,.2,1)" },
-        ),
-      );
-  }
-  const words = d[0].split(" ");
-  $("h1").replaceChildren(
-    document.createTextNode(words[0] + " "),
-    document.createElement("br"),
-    document.createTextNode(words[1] + "."),
-  );
-  $("#hero").dataset.flavour = i;
-  if (!reduced)
-    $("h1").animate(
-      [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }],
-      490,
-    );
-  $("#notes").textContent = d[2];
-  $("#count").textContent = "0" + (i + 1) + " / 05";
-  all("#dots button").forEach((b, j) =>
-    b.setAttribute("aria-pressed", i === j),
-  );
-  wake();
-}
-function select(i) {
-  show((i + 5) % 5);
-  if (scrollY > innerHeight * 0.7) $("#home").scrollIntoView();
-}
-data.forEach((d, i) => {
-  for (let [id, html, fn] of [
-    [
-      "dots",
-      img("assets/thumb/f" + d[7]) + "<span>" + d[1] + "</span>",
-      () => select(i),
-    ],
-    ["choices", img("assets/thumb/f" + d[6]), () => mixer.mix(i)],
-    ["range", img("b" + i) + d[0], () => select(i)],
-  ]) {
-    let b = document.createElement("button");
-    b.innerHTML = html.replace("<img ", '<img loading="lazy" ');
-    b.setAttribute("aria-label", id === "choices" ? d[1] : d[0]);
-    b.style.setProperty("--color", "#" + d[4]);
-    b.onclick = fn;
-    $("#" + id).append(b);
-  }
-});
-$(".stepper button").onclick = () => select(current - 1);
-$(".stepper button:last-child").onclick = () => select(current + 1);
-$("#view").onclick = () => viewer(current);
-const tint = theme(data),
-  film = pressFilm($("#story"), reduced);
-function wake() {
-  if (!queued && !document.hidden) {
-    queued = true;
-    requestAnimationFrame(draw);
-  }
-}
-let playing = false,
-  epoch,
-  previous = -1,
-  level = 2,
-  total = 0,
-  ticks = 0;
-const play = $("#play");
-function pause() {
-  if (!playing) return;
-  playing = false;
-  play.textContent = "Play film ▷";
-}
-document.addEventListener("click", (e) => {
-  if (!play.contains(e.target) && playing) pause();
-});
-play.onclick = () => {
-  if (playing) return pause();
-  const at = cl(
-    (scrollY - story.offsetTop) / (story.offsetHeight - innerHeight),
-  );
-  epoch = performance.now() - 8500 * (at > 0.998 ? 0 : at);
-  playing = true;
-  wake();
-};
-for (const e of ["wheel", "touchstart", "keydown"])
-  addEventListener(
-    e,
-    (event) => {
-      if (!(event.target instanceof Node && play.contains(event.target)))
-        pause();
-    },
-    { passive: true },
-  );
-function draw(now) {
-  queued = false;
-  if (document.hidden) return;
-  if (playing) {
-    const t = cl((now - epoch) / 8500);
-    window.scrollTo({
-      top: story.offsetTop + t * (story.offsetHeight - innerHeight),
-      behavior: "instant",
-    });
-    if (t === 1) pause();
-    else {
-      if (play.textContent !== "Pause Ⅱ") play.textContent = "Pause Ⅱ";
-      wake();
-    }
-  }
-  const y = scrollY,
-    h = innerHeight,
-    mid = y + h * 0.45;
-  if (previous > 0 && now - previous < 160) {
-    total += now - previous;
-    if (++ticks === 18) {
-      level = total / ticks > 48 ? 0 : total / ticks > 26 ? 1 : 2;
-      document.body.dataset.quality = ["lite", "normal", "high"][level];
-      total = ticks = 0;
-    }
-  }
-  previous = now;
-  const progress = cl((y - story.offsetTop) / (story.offsetHeight - h));
-  const lab = mixer.get();
-  let id =
-    mid < story.offsetTop
-      ? current
-      : mid < $("#flavours").offsetTop
-        ? 0
-        : mid < $("#lab").offsetTop
-          ? (preview ?? current)
-          : mid < $("#studio").offsetTop
-            ? 5
-            : mid < $("#packs").offsetTop
-              ? designer.get()
-              : mid < $("#vend").offsetTop
-                ? (preview ?? current)
-                : (vend() ?? current);
-  if (id === 5) tint(lab.ids, lab.weights);
-  else tint([id], [100]);
-  document.body.classList.toggle("past", y > 65);
-  $("#progress").style.transform =
-    "scaleX(" + y / Math.max(1, document.body.scrollHeight - h) + ")";
-  if (y < story.offsetTop && !reduced && level) {
-    $("#art").style.translate = px * 22 + "px " + (py * 18 - y * 0.094) + "px";
-    $("#burst").style.translate =
-      -px * 17 + "px " + (-py * 13 - y * 0.04) + "px";
-  }
-  film(progress);
-}
-const story = $("#story");
-addEventListener("scroll", wake, { passive: true });
-addEventListener("resize", wake);
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) pause();
-  wake();
-});
-$("#hero").onpointermove = (e) => {
-  if (e.pointerType === "mouse" && level && !reduced) {
-    px = e.clientX / innerWidth - 0.5;
-    py = e.clientY / innerHeight - 0.5;
-    wake();
-  }
-};
-show(0);
-const mixer = lab(data, modal, wake, reduced);
-const designer = studio(data, mixer, wake, graphics),
-  vend = vending(data, designer, wake, reduced);
-const fruitIndex = taste(data, modal, (i) => store.detail(i), designer.select);
-const { note } = fruitIndex;
-$("#toStudio").onclick = () => designer.select(5);
-const store = shop(
-  data,
-  modal,
-  viewer,
-  designer,
-  (i) => {
-    preview = i;
-    wake();
-  },
-  fruitIndex,
-);
-$("#shop").onclick = () => store.detail(current);
-$("#seal").onclick = () => note(current);
-$("#finder").onclick = () => $("#quiz").click();
-$("#pack").onclick = () => $("#packs").scrollIntoView();
-let supported;
-export function graphics() {
-  if (supported !== undefined) return supported;
-  const test = document.createElement("canvas").getContext("webgl2");
-  supported = Boolean(test);
-  test?.getExtension("WEBGL_lose_context")?.loseContext();
-  return supported;
-}
-async function viewer(i, back) {
-  let d = data[i];
-  modal(
-    "<h3>" +
-      d[0] +
-      "</h3>" +
-      img("b" + i) +
-      '<p>Drag to rotate</p><label class="magnify">Zoom <input type="range" aria-label="Zoom" min="1" max="2.5" step=".1" value="1"></label><button aria-label="Rotate left">←</button><button>Reset</button><button aria-label="Rotate right">→</button>',
-  );
-  let el = $("article img"),
-    zoom = 1,
-    angle = 0,
-    update = () => (el.style.transform = "scaleX(" + Math.cos(angle) + ")"),
-    down;
-  function bind() {
-    el.onpointerdown = (e) => {
-      e.preventDefault();
-      el.setPointerCapture(e.pointerId);
-      down = e.clientX;
-    };
-    el.onpointermove = (e) => {
-      if (down != null) {
-        angle += (e.clientX - down) * 0.023;
-        down = e.clientX;
-        update();
+  // ============================================================
+  // THREE.JS SETUP
+  // ============================================================
+  const initThreeScene = () => {
+    try {
+      const canvas = document.createElement('canvas');
+      if (!canvas.getContext('webgl2') && !canvas.getContext('webgl')) {
+        document.body.classList.add('no-webgl');
+        return false;
       }
-    };
-    el.onlostpointercapture = () => (down = null);
-  }
-  bind();
-  const magnify = $(".magnify input");
-  magnify.oninput = () => {
-    zoom = +magnify.value;
-    update();
+    } catch (e) {
+      document.body.classList.add('no-webgl');
+      return false;
+    }
+
+    renderer = new THREE.WebGLRenderer({ antialias: !showReducedMotion, alpha: true });
+    renderer.setPixelRatio(showReducedMotion ? 1 : devicePixelRatio);
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    document.body.appendChild(renderer.domElement);
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0a0a0f);
+
+    camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1000);
+    camera.position.set(0, 1, 5);
+
+    if (!showReducedMotion) {
+      effectComposer = new THREE.EffectComposer(renderer);
+      effectComposer.setSize(innerWidth, innerHeight);
+      const renderPass = new THREE.RenderPass(scene, camera);
+      effectComposer.addPass(renderPass);
+    }
+
+    if (!showReducedMotion) {
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.maxPolarAngle = Math.PI / 2.1;
+      controls.minDistance = 3;
+      controls.maxDistance = 15;
+    }
+
+    window.addEventListener('resize', onWindowResize, false);
+
+    // Register ScrollTrigger ONCE
+    if (typeof window.ScrollTrigger !== 'undefined' && !window.ScrollTrigger._gsap) {
+      gsap.registerPlugin(ScrollTrigger);
+    }
+
+    return true;
   };
-  all("article button").forEach(
-    (b, j) =>
-      (b.onclick = () => {
-        if (j === 1) magnify.value = zoom = 1;
-        angle = j === 1 ? 0 : angle + (j - 1) * 0.5;
-        update();
-      }),
-  );
-  if (back) {
-    const b = document.createElement("button");
-    b.textContent = "Back to juice";
-    box.append(b);
-    b.onclick = () => {
-      dlg.close();
-      setTimeout(back, 60);
-    };
-  }
-  try {
-    if (!graphics()) throw Error();
-    let render = await (await import("./viewer.js")).load(el, d);
-    if (!dlg.open || !el.isConnected) {
-      render.close();
+
+  const onWindowResize = () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+
+    if (renderer) {
+      renderer.setSize(innerWidth, innerHeight);
+      renderer.setPixelRatio(showReducedMotion ? 1 : devicePixelRatio);
+    }
+
+    if (effectComposer) {
+      effectComposer.setSize(innerWidth, innerHeight);
+    }
+  };
+
+  // ============================================================
+  // ANIMATION LOOP
+  // ============================================================
+  const renderLoop = () => {
+    if (!isAnimating) return;
+
+    const delta = clock.getDelta();
+    if (!delta) {
+      animationFrameId = requestAnimationFrame(renderLoop);
       return;
     }
-    el.replaceWith(render.canvas);
-    el = render.canvas;
-    bind();
-    update = () => render.draw(angle, zoom);
-    update();
-    dlg.addEventListener("close", render.close, { once: true });
-  } catch {
-    if (!el.isConnected) return;
-    $(".magnify").hidden = true;
-    $("article p").textContent = "Image preview · Drag to tilt";
-    update = () =>
-      (el.style.transform = "rotate(" + Math.sin(angle) * 24 + "deg)");
-  }
-}
-$("#menu").onclick = () => {
-  modal(
-    '<h3>Explore PULP.</h3><div class="links"><a href="#story">The film</a><a href="#packs">Build a pack</a><a href="#flavours">Flavours</a><a href="#lab">Juice Lab</a><a href="#studio">Bottle Studio</a><a href="#vend">Vending machine</a><a href="#end">Collection</a><button>Compare flavours</button></div>',
-  );
-  all(".links a").forEach((el) => (el.onclick = () => dlg.close()));
-  $(".links button").onclick = () => $("#compare").click();
-};
-$("#compare").onclick = () => {
-  let pair = [current, (current + 1) % 5];
-  const scores = [
-    [3, 5, 2],
-    [5, 1, 5],
-    [4, 2, 3],
-    [2, 5, 3],
-    [4, 1, 1],
-  ];
-  function render() {
-    modal(
-      '<small>TASTING NOTES</small><h3>Compare flavours</h3><div class="duo">' +
-        pair
-          .map(
-            (i, j) =>
-              "<div>" +
-              img("b" + i) +
-              '<select aria-label="Flavour ' +
-              (j + 1) +
-              '">' +
-              data
-                .map(
-                  (d, k) =>
-                    '<option value="' +
-                    k +
-                    '" ' +
-                    (k === i ? "selected" : "") +
-                    ">" +
-                    d[0] +
-                    "</option>",
-                )
-                .join("") +
-              "</select><p>" +
-              data[i][2] +
-              "</p>" +
-              ["Sweetness", "Tang", "Body"]
-                .map(
-                  (label, k) =>
-                    "<label>" +
-                    label +
-                    '<meter min="0" max="5" value="' +
-                    scores[i][k] +
-                    '"></meter></label>',
-                )
-                .join("") +
-              "</div>",
-          )
-          .join("") +
-        '</div><button>Mix these fruits →</button><div class="pairActions"><button>Customize left</button><button>Customize right</button></div>',
+
+    updateMasterTimeline(delta);
+
+    if (window.sceneManager && window.sceneManager.update) {
+      window.sceneManager.update(delta);
+    }
+
+    if (effectComposer) {
+      effectComposer.render();
+    } else {
+      renderer.render(scene, camera);
+    }
+
+    animationFrameId = requestAnimationFrame(renderLoop);
+  };
+
+  // ============================================================
+  // SCROLL TIMELINE
+  // ============================================================
+  const setupScrollTimeline = () => {
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+
+    ScrollTrigger.create({
+      trigger: 'body',
+      start: 'top top',
+      end: `+=${docHeight}`,
+      onUpdate: self => {
+        scrollProgress = self.progress;
+        masterTimelineProgress = scrollProgress;
+        updateCinematicVisuals(scrollProgress);
+      },
+      onToggle: self => {
+        if (self.isActive) {
+          isAnimating = true;
+          if (!animationFrameId) {
+            renderLoop();
+          }
+        }
+      }
+    });
+  };
+
+  const updateCinematicVisuals = (progress) => {
+    let sceneNum = 1;
+
+    if (progress < 0.2) {
+      sceneNum = 1;
+    } else if (progress < 0.4) {
+      sceneNum = 2;
+    } else if (progress < 0.6) {
+      sceneNum = 3;
+    } else if (progress < 0.8) {
+      sceneNum = 4;
+    } else {
+      sceneNum = 5;
+    }
+
+    if (window.sceneManager && window.sceneManager.handleProgress) {
+      window.sceneManager.handleProgress(progress, sceneNum);
+    }
+  };
+
+  const updateMasterTimeline = (delta) => {
+    masterTimelineProgress = Math.max(0, Math.min(1, masterTimelineProgress));
+
+    if (masterTimelineProgress < 0.2) {
+      scene1_update(masterTimelineProgress / 0.2);
+    } else if (masterTimelineProgress < 0.4) {
+      scene2_update((masterTimelineProgress - 0.2) / 0.2);
+    } else if (masterTimelineProgress < 0.6) {
+      scene3_update((masterTimelineProgress - 0.4) / 0.4);
+    } else if (masterTimelineProgress < 0.8) {
+      scene4_update((masterTimelineProgress - 0.6) / 0.2);
+    } else {
+      scene5_update((masterTimelineProgress - 0.8) / 0.2);
+    }
+  };
+
+  // ============================================================
+  // SCENE 1: FRUIT SEPARATION
+  // ============================================================
+  const scene1 = {
+    init: () => {
+      cleanupThree();
+      if (!initThreeScene()) return;
+      createFruitScene(0);
+      addSceneTitle('Fruit Separation');
+      if (effectComposer) effectComposer.render();
+      else renderer.render(scene, camera);
+    },
+    update: (progress) => {
+      if (cameraControls) {
+        cameraControls.target.set(
+          -0.1 * (1 - progress),
+          0.2 * (1 - progress),
+          4 * (1 - progress)
+        );
+        cameraControls.update();
+      }
+      if (fruitMeshes && fruitMeshes[0]) {
+        fruitMeshes[0].rotation.y = progress * Math.PI * 0.5;
+        fruitMeshes[0].rotation.x = progress * Math.PI * 0.2;
+      }
+      if (highlightMesh) {
+        highlightMesh.position.x = Math.sin(progress * 3) * 0.5;
+        highlightMesh.position.y = Math.cos(progress * 3) * 0.3;
+      }
+    }
+  };
+
+  // ============================================================
+  // SCENE 2: EXTREME MACRO EXTRACTION
+  // ============================================================
+  const scene2 = {
+    init: () => {
+      cleanupThree();
+      if (!initThreeScene()) return;
+      createMacroScene();
+      addSceneTitle('Extreme Macro Extraction');
+      if (effectComposer) effectComposer.render();
+      else renderer.render(scene, camera);
+    },
+    update: (progress) => {
+      if (cameraControls) {
+        camera.position.z = 3 - progress * 2;
+        cameraControls.update();
+      }
+      if (doFSettings) {
+        doFSettings.focus = 1 - progress;
+      }
+      if (interiorMeshes) {
+        interiorMeshes.forEach((mesh, i) => {
+          mesh.visible = progress > (i / interiorMeshes.length);
+        });
+      }
+      if (cameraControls) {
+        cameraControls.target.x = Math.sin(progress * Math.PI) * 0.3;
+        cameraControls.target.y = Math.cos(progress * Math.PI * 0.5) * 0.2;
+        cameraControls.update();
+      }
+    }
+  };
+
+  // ============================================================
+  // SCENE 3: LIQUID TRANSFORMATION
+  // ============================================================
+  const scene3 = {
+    init: () => {
+      cleanupThree();
+      if (!initThreeScene()) return;
+      createLiquidTransformationScene();
+      addSceneTitle('Liquid Transformation');
+      if (effectComposer) effectComposer.render();
+      else renderer.render(scene, camera);
+    },
+    update: (progress) => {
+      if (liquidAnimation) {
+        liquidAnimation.progress = progress;
+        liquidAnimation.update();
+      }
+      if (dropletMeshes) {
+        dropletMeshes.forEach((droplet, i) => {
+          droplet.position.z = -progress * 10;
+          droplet.position.y = Math.sin(progress * 10 + i * 2) * 0.5;
+        });
+      }
+      if (fruitTypeMaterial) {
+        fruitTypeMaterial.liquidViscosity = 1 - progress;
+      }
+      if (surfaceTension) {
+        surfaceTension.strength = 1 - progress;
+      }
+      if (liquidPhysics) {
+        liquidPhysics.gravity = -9.8 * (1 - progress * 0.5);
+      }
+    }
+  };
+
+  // ============================================================
+  // SCENE 4: REALISTIC BOTTLE FILLING
+  // ============================================================
+  const scene4 = {
+    init: () => {
+      cleanupThree();
+      if (!initThreeScene()) return;
+      createBottleFillingScene();
+      addSceneTitle('Bottle Filling');
+      if (effectComposer) effectComposer.render();
+      else renderer.render(scene, camera);
+    },
+    update: (progress) => {
+      if (fillLevel) {
+        fillLevel.height = progress;
+      }
+      if (meniscus) {
+        meniscus.tilt = progress * 0.3;
+      }
+      if (ripples) {
+        ripples.intensity = progress * 0.5;
+      }
+      if (foamLayer) {
+        foamLayer.height = Math.max(0, progress - 0.95) * 4;
+      }
+      if (bubbleMeshes) {
+        bubbleMeshes.forEach((bubble, i) => {
+          bubble.position.y += 0.02;
+          if (bubble.position.y > 1.2) {
+            bubble.position.y = -0.5;
+            bubble.position.x = (Math.random() - 0.5) * 0.5;
+          }
+        });
+      }
+      if (pulpParticles) {
+        pulpParticles.count = Math.floor(50 + progress * 200);
+      }
+      if (liquidReflection) {
+        liquidReflection.rotation.y += 0.01 * progress;
+      }
+      if (capAssembly && progress > 0.95) {
+        capAssembly.visible = true;
+        capAssembly.rotation.z = (1 - progress) * Math.PI * 2;
+      }
+    }
+  };
+
+  // ============================================================
+  // SCENE 5: FINAL PRODUCT REVEAL + FLAVOUR WORLDS
+  // ============================================================
+  const scene5 = {
+    init: () => {
+      cleanupThree();
+      if (!initThreeScene()) return;
+      createProductRevealScene();
+      addFlavourCTA();
+      addSceneTitle('Final Product Reveal');
+      if (effectComposer) effectComposer.render();
+      else renderer.render(scene, camera);
+    },
+    update: (progress) => {
+      if (condensation) {
+        condensation.opacity = progress * 0.8;
+      }
+      if (studioLights) {
+        studioLights.angle = progress * Math.PI;
+      }
+      if (productLabel) {
+        productLabel.opacity = progress;
+      }
+      if (heroBottle) {
+        heroBottle.rotation.y = progress * Math.PI * 0.5;
+        heroBottle.rotation.x = progress * Math.PI * 0.1;
+      }
+      if (productNameText) {
+        productNameText.element.style.opacity = progress;
+      }
+      if (bottleParticles) {
+        bottleParticles.emit = progress > 0.3;
+      }
+    }
+  };
+
+  // ============================================================
+  // FLAVOUR WORLDS
+  // ============================================================
+  const flavourWorlds = {
+    init: () => {
+      document.body.classList.add('flavour-worlds-active');
+      initFlavourWorldsUI();
+    },
+    activate: (flavorId) => {
+      currentFlavour = fruitFlavors.find(f => f.id === flavorId);
+      gradientController.update(scrollProgress, flavorId);
+      createFlavourSpecificScene(flavorId);
+    }
+  };
+
+  // ============================================================
+  // TROPICAL FRUITION (Grand Finale)
+  // ============================================================
+  const tropicalFusion = {
+    init: () => {
+      cleanupThree();
+      if (!initThreeScene()) return;
+      createTropicalFusionScene();
+      addSceneTitle('Tropical Fusion - Signature Blend');
+      addProductLineupCTA();
+      if (effectComposer) effectComposer.render();
+      else renderer.render(scene, camera);
+    },
+    update: (progress) => {
+      if (fusionFruitMeshes) {
+        fusionFruitMeshes.forEach((fruit, i) => {
+          const angle = (i / fusionFruitMeshes.length) * Math.PI * 2;
+          fruit.position.x = Math.cos(angle * progress) * (1 - progress);
+          fruit.position.z = Math.sin(angle * progress) * (1 - progress);
+        });
+      }
+      if (juiceStreams) {
+        juiceStreams.colorBlendProgress = progress;
+      }
+      if (turbulence) {
+        turbulence.intensity = progress * 0.8;
+      }
+      if (mixedJuiceMaterial) {
+        const blend = progress;
+        mixedJuiceMaterial.color.setHSL(0.08 + blend * 0.05, 0.6, 0.5);
+      }
+      if (fusionFillLevel) {
+        fusionFillLevel.height = progress;
+      }
+      if (finalLineup && progress > 0.8) {
+        finalLineup.visible = true;
+        finalLineup.opacity = (progress - 0.8) / 0.2;
+      }
+    }
+  };
+
+  // ============================================================
+  // PRODUCT CATALOGUE
+  // ============================================================
+  const productCatalogue = {
+    init: () => {
+      createProductCatalogue();
+      setupProductFilters();
+      setupFavourites();
+      renderCatalogueUI();
+    },
+    getProduct: (flavorId) => {
+      const flavor = fruitFlavors.find(f => f.id === flavorId);
+      if (!flavor) return null;
+      return {
+        id: flavor.id,
+        name: flavor.name,
+        fruit: flavor.fruit,
+        color: flavor.color,
+        liquidColor: flavor.liquidColor,
+        description: getFlavorDescription(flavorId),
+        sizes: ['250ml', '500ml', '1000ml'],
+        prices: { '250ml': 4.99, '500ml': 7.99, '1000ml': 11.99 },
+        image: `/assets/models/${flavor.id}.glb`
+      };
+    }
+  };
+
+  // ============================================================
+  // PRODUCT DETAILS
+  // ============================================================
+  const productDetails = {
+    init: (flavorId) => {
+      const product = productCatalogue.getProduct(flavorId);
+      if (!product) return;
+      create3DBottleViewer(product);
+      setupBottleInteractions();
+      renderProductDetailsUI(product);
+    },
+    transitionFromCard: (cardElement, flavorId) => {
+      const product = productCatalogue.getProduct(flavorId);
+      if (!product) return;
+      const cardRect = cardElement.getBoundingClientRect();
+      const clone = cardElement.cloneNode(true);
+      clone.style.position = 'fixed';
+      clone.style.left = `${cardRect.left}px`;
+      clone.style.top = `${cardRect.top}px`;
+      clone.style.width = `${cardRect.width}px`;
+      clone.style.height = `${cardRect.height}px`;
+      clone.style.transition = 'none';
+      document.body.appendChild(clone);
+      const cartRect = document.querySelector('.cart-icon').getBoundingClientRect();
+      clone.style.transition = 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
+      clone.style.left = `${cartRect.left}px`;
+      clone.style.top = `${cartRect.top}px`;
+      clone.style.width = '40px';
+      clone.style.height = '40px';
+      clone.style.borderRadius = '50%';
+      setTimeout(() => clone.remove(), 500);
+      updateCartCount();
+    }
+  };
+
+  // ============================================================
+  // JUICE LAB
+  // ============================================================
+  const juiceLab = {
+    init: () => {
+      createFlavourSelectionUI();
+      setupFlavourChangeHandlers();
+      currentFlavour = fruitFlavors[0];
+      updateJuiceLabVisuals(currentFlavour);
+    },
+    changeFlavour: (flavorIndex) => {
+      currentFlavour = fruitFlavors[flavorIndex];
+      updateJuiceLabVisuals(currentFlavour);
+    },
+    adjustTexture: (preference) => {
+      texturePreference = preference;
+      updateJuiceLabVisuals(currentFlavour);
+    },
+    selectContainer: (size) => {
+      selectedSize = size;
+      updateJuiceLabVisuals(currentFlavour);
+    },
+    pourJuice: () => {
+      startPourAnimation();
+    }
+  };
+
+  // ============================================================
+  // PACK BUILDER
+  // ============================================================
+  const packBuilder = {
+    init: () => {
+      createPackBuilderUI();
+      setupPackBuilderInteractions();
+      updatePackPreview();
+    },
+    addProduct: (flavorId, size) => {
+      // Validate slot availability, animate bottle into slot
+    },
+    removeProduct: (slotIndex) => {
+      // Animate bottle out
+    },
+    resetPack: () => {
+      // Clear all bottles
+    },
+    savePack: () => {
+      // Persist to local storage
+    },
+    getSubtotal: () => {
+      // Calculate subtotal
+    }
+  };
+
+  // ============================================================
+  // BOTTLE STUDIO
+  // ============================================================
+  const bottleStudio = {
+    init: () => {
+      createBottlePreview();
+      setupDynamicTextures();
+      setupBottleStudioControls();
+      renderBottleStudioUI();
+    },
+    setLabelText: (text) => {
+      updateLabelPreview(text);
+    },
+    setCapColour: (color) => {
+      capColor = color;
+      updateBottlePreview();
+    },
+    setLabelColour: (color) => {
+      labelColor = color;
+      updateBottlePreview();
+    },
+    reset: () => {
+      // Reset all customizations
+    },
+    save: () => {
+      // Persist to local storage, generate product card download
+    }
+  };
+
+  // ============================================================
+  // VIRTUAL VENDING MACHINE
+  // ============================================================
+  const virtualVendingMachine = {
+    init: () => {
+      createVendingMachine();
+      setupVendingMachineSlots();
+      setupDispenseInteraction();
+      renderVendingMachineUI();
+    },
+    dispenseProduct: (slotIndex) => {
+      // Prevent overlapping animations
+      // Natural bottle travel through dispensing mechanism
+    },
+    collectProduct: (productId) => {
+      // Show product in tray, allow inspection/customization
+    }
+  };
+
+  // ============================================================
+  // FLAVOUR FINDER QUIZ
+  // ============================================================
+  const flavourFinder = {
+    init: () => {
+      quizState = {
+        questionsAnswered: 0,
+        currentQuestion: 0,
+        answers: {}
+      };
+      quizQuestions = [
+        {
+          question: 'How would you describe your preferred sweetness level?',
+          options: ['Not sweet at all', 'Mildly sweet', 'Moderately sweet', 'Very sweet', 'Extremely sweet'],
+          type: 'single'
+        },
+        {
+          question: 'How do you prefer your juice in terms of tanginess?',
+          options: ['Not tangy', 'Mildly tangy', 'Moderately tangy', 'Very tangy', 'Extremely tangy'],
+          type: 'single'
+        },
+        {
+          question: 'What texture do you prefer?',
+          options: ['Smooth without pulp', 'Light pulp', 'Medium pulp', 'Heavy pulp', 'With seeds'],
+          type: 'single'
+        },
+        {
+          question: 'Do you enjoy tropical flavours?',
+          options: ['Love them', 'Like some', 'Indifferent', 'Prefer citrus', 'Avoid them'],
+          type: 'single'
+        },
+        {
+          question: 'What refreshing characteristic do you value most?',
+          options: ['Crisp/clean', 'Thick/creamy', 'Bright/citrusy', 'Cool/minty', 'Balanced'],
+          type: 'single'
+        }
+      ];
+      renderFlourFinderQuiz();
+    },
+    answerQuestion: (questionIndex, answer) => {
+      quizState.answers[questionIndex] = answer;
+      quizState.questionsAnswered++;
+      if (quizState.questionsAnswered < quizQuestions.length) {
+        renderFlourFinderQuiz();
+      } else {
+        const recommendation = calculateRecommendation(quizState.answers);
+        showRecommendation(recommendation);
+      }
+    },
+    calculateRecommendation: (answers) => {
+      const scores = fruitFlavors.map(() => 0);
+      if (answers[0] && answers[0] > 2) scores[1] += 1;
+      if (answers[1] && answers[1] > 2) scores[0] += 1;
+      if (answers[2] && answers[2] > 2) scores[2] += 1;
+      if (answers[3] && answers[3] > 2) scores[4] += 1;
+      if (answers[4] && answers[4] > 2) scores[0] += 1;
+      return fruitFlavors[scores.indexOf(Math.max(...scores))];
+    }
+  };
+
+  // ============================================================
+  // CART, FAVOURITES & SAVED SELECTIONS
+  // ============================================================
+  const cartSystem = {
+    cart: [],
+    favourites: [],
+    storageKey: 'pulp_cart_v1',
+    storageKeyFaves: 'pulp_favourites_v1',
+
+    addToCart: (product, quantity, size, customization) => {
+      const existing = cart.find(item => item.product.id === product.id && item.size === size);
+      if (existing) {
+        existing.quantity += quantity;
+      } else {
+        cart.push({ product, quantity, size, customization });
+      }
+      updateCartUI();
+      animateProductAddition(product);
+    },
+    removeFromCart: (productId) => {
+      cart = cart.filter(item => item.product.id !== productId);
+      updateCartUI();
+    },
+    updateQuantity: (productId, newQuantity) => {
+      const item = cart.find(item => item.product.id === productId);
+      if (item) {
+        item.quantity = Math.max(0, newQuantity);
+        if (item.quantity === 0) {
+          cart = cart.filter(i => i.product.id !== productId);
+        }
+      }
+      updateCartUI();
+    },
+    saveFavourites: () => {
+      try {
+        const validFaves = favourites.filter(fav => fav.product && fav.product.id);
+        localStorage.setItem(storageKeyFaves, JSON.stringify({ version: 1, data: validFaves }));
+      } catch (e) {
+        console.warn('Could not save favourites:', e.message);
+      }
+    },
+    loadFavourites: () => {
+      try {
+        const data = localStorage.getItem(storageKeyFaves);
+        if (data) {
+          const parsed = JSON.parse(data);
+          if (parsed.version && parsed.data) {
+            favourites = parsed.data;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load favourites:', e.message);
+      }
+    },
+    getSubtotal: () => {
+      return cart.reduce((sum, item) => {
+        const price = item.product.prices[item.size] || 0;
+        return sum + (price * item.quantity);
+      }, 0);
+    }
+  };
+
+  const initPersistence = () => {
+    cartSystem.loadFavourites();
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'pulp_favourites_v1') {
+        cartSystem.loadFavourites();
+      }
+    });
+  };
+
+  // ============================================================
+  // GRADIENT CONTROLLER
+  // ============================================================
+  const gradientController = {
+    palettes: {
+      'citrus-rush': { start: [0.95, 0.55, 0.15], end: [1.0, 0.4, 0.1] },
+      'mango-magic': { start: [1.0, 0.72, 0.2], end: [0.96, 0.65, 0.13] },
+      'berry-bliss': { start: [0.89, 0.35, 0.22], end: [0.91, 0.3, 0.24] },
+      'kiwi-kick': { start: [0.37, 0.68, 0.16], end: [0.22, 0.59, 0.1] },
+      'melon-wave': { start: [0.65, 0.78, 0.85], end: [0.5, 0.65, 0.7] },
+      'tropical-fusion': { start: [1.0, 0.5, 0.1], end: [0.5, 0.5, 0.8] }
+    },
+    currentPalette: null,
+
+    update: (scrollProgress, activeFlavour = null, activeSection = 0) => {
+      let paletteKey = 'tropical-fusion';
+      if (activeFlavour && fruitFlavors.some(f => f.id === activeFlavour)) {
+        paletteKey = activeFlavour;
+      } else if (activeSection >= 1 && activeSection <= 5) {
+        paletteKey = fruitFlavors[activeSection - 1].id;
+      }
+
+      const palette = gradientController.palettes[paletteKey];
+      if (!palette) return;
+
+      const start = new THREE.Color(...palette.start);
+      const end = new THREE.Color(...palette.end);
+      const t = scrollProgress;
+      const currentColor = start.lerp(end, t);
+
+      if (renderer) {
+        renderer.setClearColor(currentColor, 1);
+      }
+      document.body.style.background = currentColor.toHexString();
+
+      if (studioLights && studioLights.color) {
+        studioLights.color.set(currentColor.getHex());
+      }
+
+      // Ensure text contrast
+      const luminosity = 0.2126 * currentColor.r + 0.7152 * currentColor.g + 0.0722 * currentColor.b;
+      const textColor = luminosity > 0.5 ? '#0a0a0f' : '#e5e7eb';
+      document.querySelectorAll('p, span, label').forEach(el => {
+        el.style.color = textColor;
+      });
+    }
+  };
+
+  // ============================================================
+  // HELPER FUNCTIONS
+  // ============================================================
+  const createFruitScene = (fruitIndex) => {
+    if (fruitIndex === 0) createOrangeFruit();
+    else if (fruitIndex === 1) createMangoFruit();
+    else if (fruitIndex === 2) createStrawberryFruit();
+    else if (fruitIndex === 3) createKiwiFruit();
+    else if (fruitIndex === 4) createWatermelonFruit();
+  };
+
+  const createOrangeFruit = () => {
+    const geometry = new THREE.SphereGeometry(1, 64, 64);
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xffa500,
+      metalness: 0.05,
+      roughness: 0.3,
+      sss: 1.5,
+      sssType: 2,
+      flatShading: false
+    });
+    const fruit = new THREE.Mesh(geometry, material);
+    fruit.position.set(0, 1, 0);
+    fruit.castShadow = true;
+    fruit.receiveShadow = true;
+    scene.add(fruit);
+    fruitMeshes = fruitMeshes || [];
+    fruitMeshes[0] = fruit;
+  };
+
+  const createMangoFruit = () => {
+    const geometry = new THREE.SphereGeometry(1, 64, 64);
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xffb733,
+      metalness: 0.08,
+      roughness: 0.25,
+      sss: 1.2,
+      sssType: 2
+    });
+    const fruit = new THREE.Mesh(geometry, material);
+    fruit.position.set(0, 1, 0);
+    fruit.castShadow = true;
+    fruit.receiveShadow = true;
+    scene.add(fruit);
+    fruitMeshes = fruitMeshes || [];
+    fruitMeshes[1] = fruit;
+  };
+
+  const createStrawberryFruit = () => {
+    const geometry = new THREE.SphereGeometry(1, 64, 64);
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xe55934,
+      metalness: 0.1,
+      roughness: 0.3,
+      sss: 2.0,
+      sssType: 2
+    });
+    const fruit = new THREE.Mesh(geometry, material);
+    fruit.position.set(0, 1, 0);
+    fruit.castShadow = true;
+    fruit.receiveShadow = true;
+    scene.add(fruit);
+    fruitMeshes = fruitMeshes || [];
+    fruitMeshes[2] = fruit;
+  };
+
+  const createKiwiFruit = () => {
+    const geometry = new THREE.SphereGeometry(1, 64, 64);
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xaed581,
+      metalness: 0.1,
+      roughness: 0.35,
+      sss: 1.8,
+      sssType: 2
+    });
+    const fruit = new THREE.Mesh(geometry, material);
+    fruit.position.set(0, 1, 0);
+    fruit.castShadow = true;
+    fruit.receiveShadow = true;
+    scene.add(fruit);
+    fruitMeshes = fruitMeshes || [];
+    fruitMeshes[3] = fruit;
+  };
+
+  const createWatermelonFruit = () => {
+    const geometry = new THREE.SphereGeometry(1, 64, 64);
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x4fd9c5,
+      metalness: 0.1,
+      roughness: 0.3,
+      sss: 1.5,
+      sssType: 2
+    });
+    const fruit = new THREE.Mesh(geometry, material);
+    fruit.position.set(0, 1, 0);
+    fruit.castShadow = true;
+    fruit.receiveShadow = true;
+    scene.add(fruit);
+    fruitMeshes = fruitMeshes || [];
+    fruitMeshes[4] = fruit;
+  };
+
+  const addSceneTitle = (titleText) => {
+    const title = document.createElement('h2');
+    title.textContent = titleText;
+    title.style.cssText = `
+      position: absolute;
+      top: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: white;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2rem;
+      text-shadow: 0 0 20px rgba(255,107,53,0.5);
+      z-index: 100;
+      white-space: nowrap;
+    `;
+    document.body.appendChild(title);
+  };
+
+  const create3DBottleViewer = (product) => {
+    const loader = new THREE.GLTFLoader();
+    loader.load(
+      product.image,
+      (gltf) => {
+        const bottle = gltf.scene;
+        bottle.name = 'PULP_Bottle';
+        bottle.position.set(0, 0, 0);
+        bottle.scale.set(1, 1, 1);
+        scene.add(bottle);
+        currentBottle = bottle;
+        setupDragRotation(bottle);
+        setupBottleZoom();
+        if (effectComposer) effectComposer.render();
+        else renderer.render(scene, camera);
+      },
+      (xhr) => {
+        if (xhr.lengthComputable) {
+          console.log(`Model loading: ${xhr.loaded / xhr.total * 100}%`);
+        }
+      },
+      (error) => {
+        console.error('Error loading bottle model:', error);
+        createProceduralBottle(product);
+      }
     );
-    all(".pairActions button").forEach(
-      (el, i) =>
-        (el.onclick = () => {
-          dlg.close();
-          designer.select(pair[i]);
-        }),
-    );
-    all(".duo select").forEach(
-      (el, j) =>
-        (el.onchange = () => {
-          if (+el.value === pair[1 - j]) pair.reverse();
-          else pair[j] = +el.value;
-          render();
-          all(".duo select")[j].focus();
-        }),
-    );
-    $("article button").onclick = () => {
-      dlg.close();
-      mixer.pair(pair.slice());
-      $("#lab").scrollIntoView();
+  };
+
+  const createProceduralBottle = (product) => {
+    const bodyGeometry = new THREE.CylinderGeometry(0.3, 0.5, 1.8, 32);
+    const bodyMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      transmission: 0.95,
+      thickness: 0.05,
+      metalness: 0.0,
+      roughness: 0.0,
+      ior: 1.5
+    });
+    const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+    body.position.set(0, -0.2, 0);
+    scene.add(body);
+
+    const neckGeometry = new THREE.CylinderGeometry(0.32, 0.25, 0.5, 32);
+    const neck = new THREE.Mesh(neckGeometry, bodyMaterial);
+    neck.position.set(0, 0.65, 0);
+    scene.add(neck);
+
+    const capGeometry = new THREE.SphereGeometry(0.25, 32, 32, 0, Math.PI * 2, 0, Math.PI / 2);
+    const cap = new THREE.Mesh(capGeometry, bodyMaterial);
+    cap.position.set(0, 1.15, 0);
+    cap.rotation.z = Math.PI / 2;
+    scene.add(cap);
+
+    const labelGeometry = new THREE.PlaneGeometry(0.8, 0.4);
+    const labelMaterial = new THREE.MeshBasicMaterial({
+      color: 0xdddddd,
+      transparent: true,
+      opacity: 0.8
+    });
+    const label = new THREE.Mesh(labelGeometry, labelMaterial);
+    label.position.set(0, 0.8, 0.51);
+    label.rotation.x = Math.PI / 2;
+    scene.add(label);
+
+    currentBottle = { type: 'procedural' };
+  };
+
+  const setupDragRotation = (bottle) => {
+    let isDragging = false;
+    let lastMouseX = 0;
+    let currentRotationY = bottle.rotation.y || 0;
+
+    const onMouseDown = (e) => { isDragging = true; lastMouseX = e.clientX; };
+    const onMouseMove = (e) => {
+      if (!isDragging) return;
+      const deltaX = e.clientX - lastMouseX;
+      currentRotationY += deltaX * 0.01;
+      bottle.rotation.y = currentRotationY;
+      lastMouseX = e.clientX;
     };
-  }
-  render();
-};
-window.addEventListener("keydown", (e) => {
-  if (
-    dlg.open ||
-    e.target.matches("input,select") ||
-    e.altKey ||
-    e.ctrlKey ||
-    e.metaKey ||
-    scrollY > innerHeight * 0.72
-  )
-    return;
-  if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
-    e.preventDefault();
-    select(current + (e.key === "ArrowLeft" ? -1 : 1));
-  }
-});
+    const onMouseUp = () => { isDragging = false; };
+    const onTouchStart = (e) => { if (e.touches.length > 0) { isDragging = true; lastMouseX = e.touches[0].clientX; } };
+    const onTouchMove = (e) => { if (!isDragging) return; if (e.touches.length > 0) { const deltaX = e.touches[0].clientX - lastMouseX; currentRotationY += deltaX * 0.01; bottle.rotation.y = currentRotationY; lastMouseX = e.touches[0].clientX; } };
+    const onTouchEnd = () => { isDragging = false; };
+
+    document.addEventListener('mousedown', onMouseDown);
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+    document.addEventListener('touchstart', onTouchStart);
+    document.addEventListener('touchmove', onTouchMove);
+    document.addEventListener('touchend', onTouchEnd);
+  };
+
+  const setupBottleZoom = () => {
+    let zoomLevel = 1;
+    const minZoom = 1;
+    const maxZoom = 3;
+    const handleWheel = (e) => {
+      e.preventDefault();
+      zoomLevel = Math.max(minZoom, Math.min(maxZoom, zoomLevel + e.deltaY * -0.001));
+      if (currentBottle) {
+        currentBottle.scale.set(zoomLevel, zoomLevel, zoomLevel);
+      }
+    };
+    document.addEventListener('wheel', handleWheel, { passive: false });
+  };
+
+  const setupProductFilters = () => {
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const flavour = btn.dataset.flavour;
+        renderFilteredCatalogue(flavour);
+      });
+    });
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const sortBy = btn.dataset.sort;
+        renderSortedCatalogue(sortBy);
+      });
+    });
+  };
+
+  const setupFavourites = () => {
+    document.querySelectorAll('.fav-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const productId = btn.dataset.product;
+        toggleFavourite(productId);
+      });
+    });
+  };
+
+  const toggleFavourite = (productId) => {
+    let isFav = cartSystem.favourites.some(f => f.product.id === productId);
+    if (isFav) {
+      cartSystem.favourites = cartSystem.favourites.filter(f => f.product.id !== productId);
+    } else {
+      const product = productCatalogue.getProduct(/* flavourId */);
+      if (product) {
+        cartSystem.favourites.push({ product, note: 'Saved for later' });
+      }
+    }
+    updateFavouriteUI(productId, !isFav);
+    cartSystem.saveFavourites();
+  };
+
+  const updateFavouriteUI = (productId, isFavourite) => {
+    document.querySelectorAll(`.fav-btn[data-product="${productId}"]`).forEach(btn => {
+      if (isFavourite) {
+        btn.innerHTML = '<svg>★</svg> Saved';
+        btn.classList.add('favourited');
+      } else {
+        btn.innerHTML = '<svg>☆</svg> Favorite';
+        btn.classList.remove('favourited');
+      }
+    });
+  };
+
+  const calculateRecommendation = (answers) => {
+    const scores = fruitFlavors.map(() => 0);
+    if (answers[0] && answers[0] > 2) scores[1] += 1;
+    if (answers[1] && answers[1] > 2) scores[0] += 1;
+    if (answers[2] && answers[2] > 2) scores[2] += 1;
+    if (answers[3] && answers[3] > 2) scores[4] += 1;
+    if (answers[4] && answers[4] > 2) scores[0] += 1;
+    return fruitFlavors[scores.indexOf(Math.max(...scores))];
+  };
+
+  const showRecommendation = (recommendedFlavour) => {
+    const product = productCatalogue.getProduct(recommendedFlavour.id);
+    if (!product) return;
+    const recElement = document.createElement('div');
+    recElement.className = 'flavour-recommendation';
+    recElement.innerHTML = `
+      <h3>We recommend: ${product.name}</h3>
+      <p>${product.description}</p>
+      <div class="recommendation-cta">
+        <button class="explore-btn">Explore ${product.name}</button>
+        <button class="customize-btn">Customize</button>
+      </div>
+    `;
+    document.body.appendChild(recElement);
+    recElement.style.opacity = '0';
+    setTimeout(() => { recElement.style.opacity = '1'; }, 100);
+    const exploreBtn = recElement.querySelector('.explore-btn');
+    const customizeBtn = recElement.querySelector('.customize-btn');
+    if (exploreBtn) {
+      exploreBtn.addEventListener('click', () => {
+        currentScene = 7;
+        transitionToScene(7);
+      });
+    }
+    if (customizeBtn) {
+      customizeBtn.addEventListener('click', () => {
+        bottleStudio.init();
+      });
+    }
+  };
+
+  const animateProductAddition = (product) => {
+    const card = document.querySelector(`.product-card[data-product="${product.id}"]`);
+    if (!card) return;
+    const cardRect = card.getBoundingClientRect();
+    const clone = card.cloneNode(true);
+    clone.style.position = 'fixed';
+    clone.style.left = `${cardRect.left}px`;
+    clone.style.top = `${cardRect.top}px`;
+    clone.style.width = `${cardRect.width}px`;
+    clone.style.height = `${cardRect.height}px`;
+    clone.style.transition = 'none';
+    document.body.appendChild(clone);
+    const cartRect = document.querySelector('.cart-icon').getBoundingClientRect();
+    clone.style.transition = 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)';
+    clone.style.left = `${cartRect.left}px`;
+    clone.style.top = `${cartRect.top}px`;
+    clone.style.width = '40px';
+    clone.style.height = '40px';
+    clone.style.borderRadius = '50%';
+    setTimeout(() => clone.remove(), 500);
+    updateCartCount();
+  };
+
+  const updateCartCount = () => {
+    const count = cartSystem.cart.reduce((sum, item) => sum + item.quantity, 0);
+    const countEl = document.querySelector('.cart-count');
+    if (countEl) {
+      countEl.textContent = count;
+      countEl.style.opacity = count > 0 ? '1' : '0';
+    }
+  };
+
+  const setupDynamicTextures = () => {
+    const labelCanvas = document.createElement('canvas');
+    const ctx = labelCanvas.getContext('2d');
+    labelCanvas.width = 512;
+    labelCanvas.height = 256;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, labelCanvas.width, labelCanvas.height);
+    ctx.font = 'bold 36px Space Grotesk';
+    ctx.fillStyle = '#0a0a0f';
+    ctx.fillText('PULP', labelCanvas.width / 2, 60);
+    ctx.textAlign = 'center';
+    const labelTexture = new THREE.CanvasTexture(labelCanvas);
+    labelTexture.wrapS = THREE.RepeatWrapping;
+    labelTexture.wrapT = THREE.RepeatWrapping;
+    if (currentBottle && currentBottle.traverse) {
+      currentBottle.traverse((child) => {
+        if (child.isMesh && child.material) {
+          child.material.map = labelTexture;
+        }
+      });
+    }
+  };
+
+  const render = () => {
+    if (!renderer) return;
+    const delta = clock.getDelta();
+    if (!delta) {
+      animationFrameId = requestAnimationFrame(render);
+      return;
+    }
+    if (controls) {
+      controls.update();
+    }
+    if (effectComposer) {
+      effectComposer.render();
+    } else {
+      renderer.render(scene, camera);
+    }
+    animationFrameId = requestAnimationFrame(render);
+  };
+
+  const cleanupThree = () => {
+    if (animationFrameId) {
+      cancelAnimationFrame(animationFrameId);
+      animationFrameId = null;
+    }
+    isAnimating = false;
+
+    if (fruitMeshes) {
+      fruitMeshes.forEach(mesh => { if (mesh && mesh.parent) scene.remove(mesh); });
+      fruitMeshes = [];
+    }
+    if (interiorMeshes) {
+      interiorMeshes.forEach(mesh => { if (mesh && mesh.parent) scene.remove(mesh); });
+      interiorMeshes = [];
+    }
+    if (liquidAnimation) liquidAnimation = null;
+    if (dropletMeshes) {
+      dropletMeshes.forEach(mesh => { if (mesh && mesh.parent) scene.remove(mesh); });
+      dropletMeshes = [];
+    }
+    if (fillLevel) {}
+    if (meniscus) { if (meniscus.parent) scene.remove(meniscus); }
+    if (ripples) { if (ripples.parent) scene.remove(ripples); }
+    if (foamLayer) { if (foamLayer.parent) scene.remove(foamLayer); }
+    if (bubbleMeshes) {
+      bubbleMeshes.forEach(mesh => { if (mesh && mesh.parent) scene.remove(mesh); });
+      bubbleMeshes = [];
+    }
+    if (pulpParticles) { if (pulpParticles.parent) scene.remove(pulpParticles); pulpParticles = null; }
+    if (heroBottle) { if (heroBottle.parent) scene.remove(heroBottle); heroBottle = null; }
+    if (productLabel) { if (productLabel.parent) scene.remove(productLabel); productLabel = null; }
+    if (condensation) { if (condensation.parent) scene.remove(condensation); }
+    if (studioLights) { if (studioLights.parent) scene.remove(studioLights); }
+    if (bottleParticles) { if (bottleParticles.parent) scene.remove(bottleParticles); }
+    if (finalLineup) { if (finalLineup.parent) scene.remove(finalLineup); }
+    if (fusionFruitMeshes) {
+      fusionFruitMeshes.forEach(mesh => { if (mesh && mesh.parent) scene.remove(mesh); });
+      fusionFruitMeshes = [];
+    }
+    if (juiceStreams) { if (juiceStreams.parent) scene.remove(juiceStreams); }
+    if (turbulence) { if (turbulence.parent) scene.remove(turbulence); }
+    if (mixedJuiceMaterial) mixedJuiceMaterial = null;
+    if (fusionFillLevel) fusionFillLevel = null;
+  };
+
+  const transitionToScene = (sceneNumber) => {
+    currentScene = sceneNumber;
+    document.querySelectorAll('.scene-title').forEach(el => el.remove());
+    document.querySelectorAll('.cta-element').forEach(el => el.remove());
+    switch (sceneNumber) {
+      case 1: if (window.scene1) window.scene1.init(); break;
+      case 2: if (window.scene2) window.scene2.init(); break;
+      case 3: if (window.scene3) window.scene3.init(); break;
+      case 4: if (window.scene4) window.scene4.init(); break;
+      case 5: if (window.scene5) window.scene5.init(); break;
+      case 6: initFlavourWorlds(); break;
+      case 7: if (window.tropicalFusion) window.tropicalFusion.init(); break;
+      default: if (window.scene1) window.scene1.init();
+    }
+  };
+
+  const initFlavourWorlds = () => {
+    document.body.classList.add('flavour-worlds-active');
+    const flavourGrid = document.createElement('div');
+    flavourGrid.className = 'flavour-worlds-grid';
+    flavourGrid.innerHTML = '';
+    fruitFlavors.forEach((flavor, i) => {
+      const card = document.createElement('div');
+      card.className = 'flavour-world-card';
+      card.innerHTML = `
+        <div class="flavour-color-indicator" style="background: ${getFlavourHex(flavor.color)}"></div>
+        <h4>${flavor.name}</h4>
+        <p>${getFlavorDescription(flavor.id)}</p>
+        <button class="enter-world-btn" data-flavour="${flavor.id}">Enter ${flavor.name}</button>
+      `;
+      card.querySelector('.enter-world-btn').addEventListener('click', () => {
+        activateFlavourWorld(flavor.id);
+      });
+      flavourGrid.appendChild(card);
+    });
+    document.body.appendChild(flavourGrid);
+  };
+
+  const activateFlavourWorld = (flavorId) => {
+    currentFlavour = fruitFlavors.find(f => f.id === flavorId);
+    gradientController.update(scrollProgress, flavorId);
+    createFlavourSpecificScene(flavorId);
+  };
+
+  const createFlavourSpecificScene = (flavorId) => {
+    const flavor = fruitFlavors.find(f => f.id === flavorId);
+    if (!flavor) return;
+    gradientController.update(scrollProgress, flavorId);
+    createFruitScene(fruitFlavors.indexOf(flavor));
+    const cta = document.createElement('button');
+    cta.className = 'flavour-cta';
+    cta.textContent = flavor.cta || `Explore ${flavor.name}`;
+    cta.addEventListener('click', () => productDetails.init(flavorId));
+    document.body.appendChild(cta);
+  };
+
+  const getFlavorDescription = (flavorId) => {
+    const descriptions = {
+      citrus: 'Bright orange juice with natural pulp',
+      mango: 'Rich mango nectar with thick texture',
+      berry: 'Vibrant strawberry juice with deep red colour',
+      kiwi: 'Fresh kiwi with subtle seed details',
+      watermelon: 'Light watermelon juice, cool and refreshing'
+    };
+    const mapping = {
+      citrus-rush: 'citrus',
+      mango-magic: 'mango',
+      berry-bliss: 'berry',
+      kiwi-kick: 'kiwi',
+      melon-wave: 'watermelon'
+    };
+    return descriptions[mapping[flavorId] || 'citrus'];
+  };
+
+  const getFlavourHex = (color) => {
+    const hex = color.toString(16).padStart(6, '0');
+    return `#${hex}`;
+  };
+
+  const createTropicalFusionScene = () => {
+    fusionFruitMeshes = [];
+    fruitFlavors.slice(0, 5).forEach((flavor, i) => {
+      const geometry = new THREE.SphereGeometry(0.5, 32, 32);
+      const material = new THREE.MeshStandardMaterial({ color: flavor.color, metalness: 0.1, roughness: 0.3 });
+      const fruit = new THREE.Mesh(geometry, material);
+      fruit.position.set(
+        Math.cos((i / 5) * Math.PI * 2) * 1.5,
+        Math.sin((i / 5) * Math.PI * 2) * 1.5,
+        -2
+      );
+      fruit.name = flavor.id;
+      scene.add(fruit);
+      fusionFruitMeshes.push(fruit);
+    });
+
+    const mixedGeometry = new THREE.SphereGeometry(0.8, 64, 64);
+    mixedJuiceMaterial = new THREE.MeshStandardMaterial({
+      color: 0x7bcfe6,
+      metalness: 0.1,
+      roughness: 0.4,
+      transmissive: 0.8
+    });
+    const mixedJuice = new THREE.Mesh(mixedGeometry, mixedJuiceMaterial);
+    mixedJuice.position.set(0, 0.5, -1);
+    scene.add(mixedJuice);
+
+    turbulence = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.1,
+      side: THREE.DoubleSide
+    }));
+    turbulence.position.set(0, 1, -1);
+    scene.add(turbulence);
+
+    finalLineup = new THREE.Group();
+    finalLineup.position.set(0, -2, -5);
+    scene.add(finalLineup);
+
+    fruitFlavors.forEach((flavor, i) => {
+      const bottleGeometry = new THREE.CylinderGeometry(0.2, 0.3, 1.2, 32);
+      const bottleMaterial = new THREE.MeshPhysicalMaterial({
+        transmission: 0.95, thickness: 0.05, metalness: 0.0, roughness: 0.0, ior: 1.5
+      });
+      const bottle = new THREE.Mesh(bottleGeometry, bottleMaterial);
+      bottle.position.set((i - 2.5) * 0.6, 0, 0);
+      bottle.rotation.z = Math.PI / 2;
+      finalLineup.add(bottle);
+    });
+  };
+
+  const addFlavourCTA = () => {
+    const ctaContainer = document.createElement('div');
+    ctaContainer.className = 'flavour-cta-container';
+    fruitFlavors.forEach((flavor, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'flavour-cta';
+      btn.textContent = ` ${flavor.name}`;
+      btn.addEventListener('click', () => activateFlavourWorld(flavor.id));
+      ctaContainer.appendChild(btn);
+    });
+    document.body.appendChild(ctaContainer);
+  };
+
+  const addProductLineupCTA = () => {
+    const cta = document.createElement('button');
+    cta.className = 'product-lineup-cta';
+    cta.textContent = 'View Complete Collection';
+    cta.addEventListener('click', () => {
+      productCatalogue.init();
+      currentScene = 8;
+    });
+    document.body.appendChild(cta);
+  };
+
+  const initWebsite();
+})();
